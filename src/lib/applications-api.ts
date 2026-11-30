@@ -91,13 +91,14 @@ export async function submitApplication(
 
 export async function submitKyc(
   session: ApplicationSession,
-  input: { nin: string; dateOfBirth: string; ssnLast4: string; ninDocument: File; consent: boolean },
+  input: { idType: string; nin: string; dateOfBirth: string; ssnLast4: string; ninDocument: File; consent: boolean },
   onProgress?: OnProgress,
 ) {
   onProgress?.({ phase: "preparing" });
   const fd = new FormData();
   fd.append("token", session.kycToken);
-  fd.append("nin", input.nin);
+  fd.append("idType", input.idType);
+  fd.append("nin", input.nin); // the ID's number, whatever its type
   fd.append("dateOfBirth", input.dateOfBirth);
   if (input.ssnLast4) fd.append("ssnLast4", input.ssnLast4);
   fd.append("consent", String(input.consent));

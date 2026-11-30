@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from "react";
 
 export function FieldShell({
   id,
@@ -60,6 +69,59 @@ export function TextField({ label, hint, error, optional, className, ...props }:
         } ${className ?? ""}`}
         {...props}
       />
+    </FieldShell>
+  );
+}
+
+type SelectFieldProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "id"> & {
+  label: string;
+  hint?: string;
+  error?: string;
+  /** Shown as the first, unselectable option until the user picks one. */
+  placeholder: string;
+  options: readonly { value: string; label: string }[];
+};
+
+/** A native <select>, styled like TextField. Native so phones show their own picker. */
+export function SelectField({ label, hint, error, placeholder, options, className, value, ...props }: SelectFieldProps) {
+  const id = useId();
+  return (
+    <FieldShell id={id} label={label} hint={hint} error={error}>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+          className={`h-12 w-full appearance-none rounded-xl border bg-white/70 pr-11 pl-4 text-[15px] outline-none transition focus:bg-white focus:ring-4 ${
+            value ? "text-ink" : "text-ink/35"
+          } ${
+            error
+              ? "border-clay focus:ring-clay/15"
+              : "border-ink/15 hover:border-ink/30 focus:border-ink focus:ring-gold/40"
+          } ${className ?? ""}`}
+          {...props}
+        >
+          <option value="" disabled>
+            {placeholder}
+          </option>
+          {options.map((o) => (
+            <option key={o.value} value={o.value} className="text-ink">
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <svg
+          viewBox="0 0 16 16"
+          className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-ink/50"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden
+        >
+          <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
     </FieldShell>
   );
 }
@@ -201,7 +263,7 @@ type CameraMode = {
   /** Which camera to ask for: the front one for selfies, the rear one for documents. */
   facing: "user" | "environment";
   /** Guide drawn over the preview. */
-  frame: "oval" | "card";
+  frame: "oval" | "card" | "passport";
   /** File name prefix for captured photos. */
   name: string;
   tip: string;
@@ -318,8 +380,11 @@ export function CameraFileField({
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             {camera.frame === "oval" ? (
               <div className="aspect-[3/4] h-3/4 rounded-[50%] border-2 border-dashed border-gold/80" />
+            ) : camera.frame === "passport" ? (
+              // ID-3 passport page (125 × 88 mm).
+              <div className="aspect-[1.42] w-[85%] rounded-lg border-2 border-dashed border-gold/80" />
             ) : (
-              // ID-1 card proportions (85.6 × 54 mm), the size of most national ID cards.
+              // ID-1 card (85.6 × 54 mm): driver's licences and most ID cards.
               <div className="aspect-[1.586] w-[85%] rounded-xl border-2 border-dashed border-gold/80" />
             )}
           </div>
@@ -396,22 +461,30 @@ export function SelfieField({
   );
 }
 
-/** National ID: upload a photo or scanned PDF, or photograph the card with the rear camera. */
+/**
+ * Evidence of the applicant's ID: upload a photo or scanned PDF, or photograph it
+ * with the rear camera. `idLabel` is the chosen ID type, e.g. "Passport".
+ */
 export function IdDocumentField({
   file,
   onChange,
   error,
   accept,
+  idLabel,
+  isPassport,
 }: {
   file: File | null;
   onChange: (file: File | null) => void;
   error?: string;
   accept: string;
+  idLabel?: string;
+  isPassport?: boolean;
 }) {
+  const what = idLabel ?? "ID";
   return (
     <CameraFileField
-      label="National ID document"
-      hint="Photo or scan of your national ID · JPG, PNG, WebP or PDF · max 5 MB"
+      label={idLabel ? `${idLabel} document` : "ID document"}
+      hint={`Photo or scan of your ${isPassport ? "passport photo page" : what} · JPG, PNG, WebP or PDF · max 5 MB`}
       accept={accept}
       file={file}
       onChange={onChange}
@@ -419,9 +492,11 @@ export function IdDocumentField({
       icon={<IdCardIcon />}
       camera={{
         facing: "environment",
-        frame: "card",
-        name: "national-id",
-        tip: "Fit your ID inside the frame on a flat surface, with no glare and all text readable.",
+        frame: isPassport ? "passport" : "card",
+        name: "id-document",
+        tip: isPassport
+          ? "Open your passport at the photo page and fit it inside the frame, with no glare."
+          : "Fit your ID inside the frame on a flat surface, with no glare and all text readable.",
       }}
     />
   );

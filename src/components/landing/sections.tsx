@@ -137,7 +137,7 @@ export function Tracks() {
 
 const STOPS = [
   { n: "01", title: "Apply", time: "~10 minutes", body: "Share who you are, a selfie and (optionally) your CV. No pitch deck required at this stop." },
-  { n: "02", title: "Verify", time: "~2 minutes", body: "Quick KYC with your national ID number, date of birth and a photo or scan of your ID, so funds only reach real founders." },
+  { n: "02", title: "Verify", time: "~2 minutes", body: "Quick KYC with a government ID (driver’s license, state ID or passport), your date of birth and a photo or scan of the ID, so funds only reach real founders." },
   { n: "03", title: "Pitch", time: "Within 14 days", body: "A 30-minute conversation with two operators and one past grantee. Real questions, no theatre." },
   { n: "04", title: "Funded", time: "Within 21 days", body: "Decision in your inbox. Grant disbursed in milestone tranches straight to your business account." },
 ];
@@ -264,7 +264,7 @@ const FAQS = [
   },
   {
     q: "Why do you need my ID and date of birth?",
-    a: "Grants are disbursed to verified individuals and businesses only. Your national ID number, date of birth and (for US applicants, optionally) the last 4 digits of your SSN are used solely to confirm your identity and protect against fraud — never sold, never shared for marketing.",
+    a: "Grants are disbursed to verified individuals and businesses only. Your ID details, date of birth and (for US applicants, optionally) the last 4 digits of your SSN are used solely to confirm your identity and protect against fraud — never sold, never shared for marketing.",
   },
   {
     q: "Do I need a pitch deck or CV?",

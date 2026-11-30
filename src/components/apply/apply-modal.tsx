@@ -6,6 +6,7 @@ import {
   formatUsd,
   hasErrors,
   ID_DOCUMENT_TYPES,
+  ID_TYPES,
   latestAllowedDateOfBirth,
   MAX_GRANT_USD,
   MIN_GRANT_USD,
@@ -23,7 +24,7 @@ import {
   type ApplicationSession,
   type SubmitProgress,
 } from "@/lib/applications-api";
-import { DocIcon, FileField, IdDocumentField, SelfieField, TextField } from "./fields";
+import { DocIcon, FileField, IdDocumentField, SelectField, SelfieField, TextField } from "./fields";
 
 type Step = "application" | "kyc" | "done";
 
@@ -86,7 +87,7 @@ function ApplyFlow({ onClose }: { onClose: () => void }) {
         </div>
         <ol className="relative flex flex-col gap-5">
           <StepItem index={1} title="Your application" desc="Who you are, plus a selfie" state={step === "application" ? "current" : "done"} />
-          <StepItem index={2} title="Identity (KYC)" desc="ID, date of birth & ID document" state={step === "kyc" ? "current" : step === "done" ? "done" : "todo"} />
+          <StepItem index={2} title="Identity (KYC)" desc="Your ID, date of birth & a copy of the ID" state={step === "kyc" ? "current" : step === "done" ? "done" : "todo"} />
           <StepItem index={3} title="Review" desc="Decision within 21 days" state={step === "done" ? "current" : "todo"} />
         </ol>
         <p className="relative text-xs leading-relaxed text-paper/50">
@@ -262,7 +263,10 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
 }
 
 function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () => void }) {
+  const [idType, setIdType] = useState("");
   const [nin, setNin] = useState("");
+  // Labels follow the chosen ID type, e.g. "Passport number".
+  const idLabel = ID_TYPES.find((t) => t.value === idType)?.label;
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [ssnLast4, setSsnLast4] = useState("");
   const [doc, setDoc] = useState<File | null>(null);
@@ -279,19 +283,19 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
   };
 
   const onSsnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSsnLast4(e.target.value.replace(/D/g, "").slice(0, 4));
+    setSsnLast4(e.target.value.replace(/\D/g, "").slice(0, 4));
     if (errors.ssnLast4) setErrors((er) => ({ ...er, ssnLast4: undefined }));
   };
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const found = validateKyc({ nin, dateOfBirth, ssnLast4, ninDocument: doc });
+    const found = validateKyc({ idType, nin, dateOfBirth, ssnLast4, ninDocument: doc });
     if (!consent) found.consent = "Please confirm you consent to identity verification.";
     setErrors(found);
     if (hasErrors(found) || !doc) return;
 
     const result = await runSubmit(
-      () => submitKyc(session, { nin: normalizeNationalId(nin), dateOfBirth, ssnLast4, ninDocument: doc, consent }, setProgress),
+      () => submitKyc(session, { idType, nin: normalizeNationalId(nin), dateOfBirth, ssnLast4, ninDocument: doc, consent }, setProgress),
       setErrors,
       setFormError,
     );
@@ -308,19 +312,33 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
         </p>
       </div>
 
-      <TextField
-        label="National ID number"
-        name="nin"
-        autoComplete="off"
-        autoCapitalize="characters"
-        spellCheck={false}
-        placeholder="e.g. AB1234567"
-        value={nin}
-        onChange={onNinChange}
-        error={errors.nin}
-        hint="Exactly as shown on your national ID card or document"
-        className="font-mono tracking-widest"
-      />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <SelectField
+          label="ID type"
+          name="idType"
+          placeholder="Choose your ID"
+          options={ID_TYPES}
+          value={idType}
+          onChange={(e) => {
+            setIdType(e.target.value);
+            if (errors.idType) setErrors((er) => ({ ...er, idType: undefined }));
+          }}
+          error={errors.idType}
+        />
+        <TextField
+          label={idLabel ? `${idLabel} number` : "ID number"}
+          name="nin"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="e.g. AB1234567"
+          value={nin}
+          onChange={onNinChange}
+          error={errors.nin}
+          hint="Exactly as shown on your ID"
+          className="font-mono tracking-widest"
+        />
+      </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField
@@ -353,6 +371,8 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
       </div>
 
       <IdDocumentField
+        idLabel={idLabel}
+        isPassport={idType === "passport"}
         accept={ID_DOCUMENT_TYPES.join(",")}
         file={doc}
         onChange={(f) => {

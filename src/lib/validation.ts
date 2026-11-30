@@ -13,7 +13,7 @@ export const CV_TYPES = [
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ] as const;
-/** National ID: a photo (uploaded or taken with the camera) or a scanned PDF. */
+/** ID document: a photo (uploaded or taken with the camera) or a scanned PDF. */
 export const ID_DOCUMENT_TYPES = [...IMAGE_TYPES, "application/pdf"] as const;
 
 export type FieldErrors = Partial<Record<string, string>>;
@@ -28,7 +28,20 @@ export type ApplicationInput = {
   cv: File | null;
 };
 
+/** Accepted forms of ID. The values are sent to the bot, which keeps the same list. */
+export const ID_TYPES = [
+  { value: "drivers_license", label: "Driver’s License" },
+  { value: "state_id", label: "State Issued ID" },
+  { value: "passport", label: "Passport" },
+  { value: "other_government_id", label: "Other government issued ID" },
+] as const;
+export type IdType = (typeof ID_TYPES)[number]["value"];
+export const isIdType = (v: string): v is IdType => ID_TYPES.some((t) => t.value === v);
+
 export type KycInput = {
+  /** One of ID_TYPES' values, or "" if not chosen yet. */
+  idType: string;
+  /** The ID's number (field name kept as "nin" for compatibility with the bot's API). */
   nin: string;
   /** "YYYY-MM-DD", as produced by <input type="date">. */
   dateOfBirth: string;
@@ -73,7 +86,7 @@ export const NAME_RE = /^[\p{L}][\p{L}' .-]{0,59}$/u;
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // International numbers in E.164 form: "+", country code, then the number (8–15 digits in all).
 export const PHONE_RE = /^\+[1-9]\d{7,14}$/;
-// National ID formats differ by country: letters and digits, 4–20 characters once spaces and dashes are removed.
+// ID number formats differ by country and document: letters and digits, 4–20 characters once spaces and dashes are removed.
 export const NATIONAL_ID_RE = /^[A-Z0-9]{4,20}$/;
 
 /** "+44 (20) 7946-0958" -> "+442079460958"; a leading "00" international prefix becomes "+". */
@@ -191,7 +204,10 @@ export function validateKyc(input: KycInput): FieldErrors {
   const errors: FieldErrors = {};
   const nin = normalizeNationalId(input.nin);
 
-  if (!nin) errors.nin = "National ID number is required.";
+  if (!input.idType) errors.idType = "Choose the type of ID you're providing.";
+  else if (!isIdType(input.idType)) errors.idType = "Choose one of the listed ID types.";
+
+  if (!nin) errors.nin = "ID number is required.";
   else if (!NATIONAL_ID_RE.test(nin)) errors.nin = "Enter the number exactly as shown on your ID: 4–20 letters and digits.";
 
   const dobMessage = dateOfBirthError(input.dateOfBirth);
@@ -199,7 +215,7 @@ export function validateKyc(input: KycInput): FieldErrors {
 
   if (input.ssnLast4 && !SSN_LAST4_RE.test(input.ssnLast4)) errors.ssnLast4 = "Enter exactly 4 digits, or leave it blank.";
 
-  const docError = checkFile(input.ninDocument, ID_DOCUMENT_TYPES, "National ID document", true);
+  const docError = checkFile(input.ninDocument, ID_DOCUMENT_TYPES, "ID document", true);
   if (docError) errors.ninDocument = docError;
 
   return errors;
