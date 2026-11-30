@@ -11,8 +11,7 @@
     "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.ts",
     "bot:dev": "node --env-file-if-exists=.env.local scripts/bot-dev.ts",
     "bot:set-webhook": "node --env-file-if-exists=.env.local scripts/set-webhook.ts",
-    "gen-key": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64'))\"",
-    "gen-secret": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64url'))\""
+    "gen-key": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64'))\""
   },
   "dependencies": {
     "grammy": "^1.48.0",

@@ -28,7 +28,6 @@ pnpm bot:dev                   # in a second terminal: the Telegram bot (long po
 | `ADMIN_IDS` | Comma-separated Telegram user IDs that can manage applications. Send `/start` to the bot and it replies with your ID. |
 | `DATABASE_URL` | Postgres connection string. On Vercel, use a **pooled** connection, e.g. Neon's `-pooler` host. |
 | `ENCRYPTION_KEY` | Run `pnpm gen-key`. Encrypts NIN/BVN. **Back it up and never change it once data exists.** If it's lost, the stored NIN/BVN can't be read. |
-| `TELEGRAM_WEBHOOK_SECRET` | Run `pnpm gen-secret`. Telegram sends it with every webhook call, which proves the call came from Telegram. |
 | `TIMEZONE` | Time zone for dates shown in the bot. Default `Africa/Lagos`. |
 
 All of these are server-only. None are exposed to the browser.
@@ -37,16 +36,16 @@ All of these are server-only. None are exposed to the browser.
 
 1. **Import the repo** into Vercel.
 2. **Add a database.** In the project, go to **Storage** → add **Neon** (Postgres) from the Marketplace. This sets `DATABASE_URL`; check that it's the pooled URL.
-3. **Set environment variables** under **Settings → Environment Variables**: `BOT_TOKEN`, `ADMIN_IDS`, `ENCRYPTION_KEY`, `TELEGRAM_WEBHOOK_SECRET` and `TIMEZONE` if needed.
+3. **Set environment variables** under **Settings → Environment Variables**: `BOT_TOKEN`, `ADMIN_IDS`, `ENCRYPTION_KEY` and `TIMEZONE` if needed.
 4. **Run migrations on each deploy.** Under **Settings → Build and Deployment**, set **Build Command** to:
    ```
    pnpm db:migrate && pnpm build
    ```
    and set **Node.js Version** to 22.x or newer.
 5. **Deploy.**
-6. **Point Telegram at the site.** Do this once per domain. From your machine, using the **production** bot token and webhook secret:
+6. **Point Telegram at the site.** Do this once per domain. From your machine, using the **production** bot token:
    ```bash
-   BOT_TOKEN=<prod token> TELEGRAM_WEBHOOK_SECRET=<prod secret> pnpm bot:set-webhook https://your-domain.vercel.app
+   BOT_TOKEN=<prod token> pnpm bot:set-webhook https://your-domain.vercel.app
    ```
    Values given on the command line take precedence over `.env.local`.
 7. **Each admin presses Start** on the bot once. Telegram won't let a bot message anyone who hasn't.
@@ -68,7 +67,7 @@ Check it's working: `https://your-domain/api/health` should return `{"ok":true}`
 | `pnpm bot:set-webhook <https-url>` | Register the deployed webhook and the admin command menu |
 | `pnpm db:migrate` | Apply pending migrations in `migrations/` |
 | `pnpm test` | Unit tests. Set `TEST_DATABASE_URL` to also run the database tests against a **throwaway** database; they truncate every table. |
-| `pnpm gen-key` / `pnpm gen-secret` | Generate `ENCRYPTION_KEY` / `TELEGRAM_WEBHOOK_SECRET` |
+| `pnpm gen-key` | Generate `ENCRYPTION_KEY` |
 
 ## Layout
 

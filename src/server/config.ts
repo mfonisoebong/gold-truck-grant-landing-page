@@ -19,11 +19,6 @@ const schema = z.object({
     .string()
     .min(1, "ENCRYPTION_KEY is required (generate one with `pnpm gen-key`)")
     .refine((v) => Buffer.from(v, "base64").length === 32, "ENCRYPTION_KEY must be 32 bytes, base64-encoded"),
-  // Telegram sends this back on every webhook call, proving the call came from Telegram.
-  TELEGRAM_WEBHOOK_SECRET: z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{16,256}$/, "TELEGRAM_WEBHOOK_SECRET must be 16-256 characters of A-Z, a-z, 0-9, _ or -")
-    .optional(),
   TIMEZONE: z
     .string()
     .default("Africa/Lagos")
