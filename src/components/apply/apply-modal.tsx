@@ -1,0 +1,349 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  CV_TYPES,
+  hasErrors,
+  IMAGE_TYPES,
+  validateApplication,
+  validateKyc,
+  type FieldErrors,
+} from "@/lib/validation";
+import { DocIcon, FileField, IdCardIcon, SelfieField, TextField } from "./fields";
+
+type Step = "application" | "kyc" | "done";
+
+/**
+ * UI-only placeholder: nothing is sent anywhere yet.
+ * Replace with real API calls (multipart FormData) when the backend is ready.
+ */
+function simulateSubmit() {
+  return new Promise<void>((resolve) => setTimeout(resolve, 900));
+}
+
+export function ApplyModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+    document.body.style.overflow = open ? "hidden" : "";
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      aria-labelledby="apply-title"
+      className="m-auto h-dvh max-h-dvh w-full max-w-none bg-transparent p-0 sm:h-auto sm:max-h-[92dvh] sm:w-[min(64rem,calc(100%-2rem))] sm:rounded-[28px]"
+    >
+      {open && <ApplyFlow onClose={onClose} />}
+    </dialog>
+  );
+}
+
+function ApplyFlow({ onClose }: { onClose: () => void }) {
+  const [step, setStep] = useState<Step>("application");
+
+  return (
+    <div className="grid h-full overflow-hidden bg-paper sm:max-h-[92dvh] sm:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] sm:rounded-[28px]">
+      {/* Side rail */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-ink p-8 text-paper sm:flex">
+        <div className="absolute -top-24 -right-24 size-64 rounded-full bg-gold/20 blur-3xl" aria-hidden />
+        <div className="relative">
+          <p className="font-mono text-[11px] tracking-[0.2em] text-gold uppercase">Cohort 07 · 2027</p>
+          <h2 id="apply-title" className="mt-4 font-display text-4xl leading-[1.05]">
+            Let&apos;s get your <em className="text-gold">startup</em> moving.
+          </h2>
+        </div>
+        <ol className="relative flex flex-col gap-5">
+          <StepItem index={1} title="Your application" desc="Who you are, plus a selfie" state={step === "application" ? "current" : "done"} />
+          <StepItem index={2} title="Identity (KYC)" desc="NIN, BVN & ID document" state={step === "kyc" ? "current" : step === "done" ? "done" : "todo"} />
+          <StepItem index={3} title="Review" desc="Decision within 21 days" state={step === "done" ? "current" : "todo"} />
+        </ol>
+        <p className="relative text-xs leading-relaxed text-paper/50">
+          Your data is encrypted in transit and only used to assess your grant application.
+        </p>
+      </aside>
+
+      {/* Main */}
+      <div className="flex min-h-0 flex-col">
+        <header className="flex items-center justify-between border-b border-ink/10 px-6 py-4 sm:px-10">
+          <div className="sm:hidden">
+            <p className="font-mono text-[11px] tracking-[0.2em] text-ink/60 uppercase">
+              Step {step === "application" ? 1 : step === "kyc" ? 2 : 3} of 3
+            </p>
+          </div>
+          <p className="hidden font-mono text-[11px] tracking-[0.2em] text-ink/60 uppercase sm:block">
+            {step === "application" ? "Grant application" : step === "kyc" ? "Know your customer" : "All done"}
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="flex size-10 items-center justify-center rounded-full text-ink/70 hover:bg-ink/5 hover:text-ink"
+          >
+            <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="m3 3 10 10M13 3 3 13" strokeLinecap="round" />
+            </svg>
+          </button>
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-8 sm:px-10">
+          {step === "application" && <ApplicationStep onDone={() => setStep("kyc")} />}
+          {step === "kyc" && <KycStep onDone={() => setStep("done")} />}
+          {step === "done" && <DoneStep onClose={onClose} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepItem({
+  index,
+  title,
+  desc,
+  state,
+}: {
+  index: number;
+  title: string;
+  desc: string;
+  state: "todo" | "current" | "done";
+}) {
+  return (
+    <li className="flex items-start gap-4" aria-current={state === "current" ? "step" : undefined}>
+      <span
+        className={`flex size-8 shrink-0 items-center justify-center rounded-full font-mono text-xs transition ${
+          state === "current"
+            ? "bg-gold text-ink"
+            : state === "done"
+              ? "bg-paper/15 text-gold"
+              : "border border-paper/25 text-paper/50"
+        }`}
+      >
+        {state === "done" ? "✓" : `0${index}`}
+      </span>
+      <span>
+        <span className={`block text-sm font-semibold ${state === "todo" ? "text-paper/50" : "text-paper"}`}>{title}</span>
+        <span className="block text-xs text-paper/50">{desc}</span>
+      </span>
+    </li>
+  );
+}
+
+function ApplicationStep({ onDone }: { onDone: () => void }) {
+  const [values, setValues] = useState({ firstName: "", lastName: "", email: "", phone: "" });
+  const [selfie, setSelfie] = useState<File | null>(null);
+  const [cv, setCv] = useState<File | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+
+  const set = (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setValues((v) => ({ ...v, [key]: e.target.value }));
+    if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
+  };
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const found = validateApplication({ ...values, selfie, cv });
+    setErrors(found);
+    if (hasErrors(found)) return;
+
+    setSubmitting(true);
+    await simulateSubmit();
+    setSubmitting(false);
+    onDone();
+  };
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+      <div>
+        <h3 className="font-display text-3xl text-ink sm:text-4xl">Tell us about you</h3>
+        <p className="mt-1 text-sm text-ink/60">Takes about 3 minutes. We&apos;ll ask for identity verification next.</p>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField label="First name" name="firstName" autoComplete="given-name" placeholder="Adaeze" value={values.firstName} onChange={set("firstName")} error={errors.firstName} />
+        <TextField label="Last name" name="lastName" autoComplete="family-name" placeholder="Okafor" value={values.lastName} onChange={set("lastName")} error={errors.lastName} />
+        <TextField label="Email" name="email" type="email" autoComplete="email" placeholder="you@startup.com" value={values.email} onChange={set("email")} error={errors.email} />
+        <TextField label="Phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 123 4567" value={values.phone} onChange={set("phone")} error={errors.phone} />
+      </div>
+
+      <SelfieField
+        file={selfie}
+        onChange={(f) => {
+          setSelfie(f);
+          setErrors((er) => ({ ...er, selfie: undefined }));
+        }}
+        error={errors.selfie}
+      />
+
+      <FileField
+        label="CV / Resume"
+        optional
+        hint="PDF or Word · max 5 MB"
+        accept={CV_TYPES.join(",")}
+        file={cv}
+        onChange={(f) => {
+          setCv(f);
+          setErrors((er) => ({ ...er, cv: undefined }));
+        }}
+        error={errors.cv}
+        icon={<DocIcon />}
+      />
+
+      <SubmitRow submitting={submitting} label="Continue to KYC" />
+    </form>
+  );
+}
+
+function KycStep({ onDone }: { onDone: () => void }) {
+  const [nin, setNin] = useState("");
+  const [bvn, setBvn] = useState("");
+  const [doc, setDoc] = useState<File | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+
+  const digits = (setter: (v: string) => void, key: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setter(e.target.value.replace(/\D/g, "").slice(0, 11));
+    if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
+  };
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const found = validateKyc({ nin, bvn, ninDocument: doc });
+    if (!consent) found.consent = "Please confirm you consent to identity verification.";
+    setErrors(found);
+    if (hasErrors(found)) return;
+
+    setSubmitting(true);
+    await simulateSubmit();
+    setSubmitting(false);
+    onDone();
+  };
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-6">
+      <div>
+        <h3 className="font-display text-3xl text-ink sm:text-4xl">Verify your identity</h3>
+        <p className="mt-1 text-sm text-ink/60">
+          Grants are paid to verified founders only. Your NIN and BVN are never shared outside our verification partners.
+        </p>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField
+          label="NIN"
+          name="nin"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="11-digit National ID Number"
+          value={nin}
+          onChange={digits(setNin, "nin")}
+          error={errors.nin}
+          hint={`${nin.length}/11 digits`}
+          className="font-mono tracking-widest"
+        />
+        <TextField
+          label="BVN"
+          name="bvn"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="11-digit Bank Verification Number"
+          value={bvn}
+          onChange={digits(setBvn, "bvn")}
+          error={errors.bvn}
+          hint={`${bvn.length}/11 digits · dial *565*0# to retrieve`}
+          className="font-mono tracking-widest"
+        />
+      </div>
+
+      <FileField
+        label="NIN document"
+        hint="Photo of your NIN slip or card · JPG, PNG or WebP · max 5 MB"
+        accept={IMAGE_TYPES.join(",")}
+        capture="environment"
+        file={doc}
+        onChange={(f) => {
+          setDoc(f);
+          setErrors((er) => ({ ...er, ninDocument: undefined }));
+        }}
+        error={errors.ninDocument}
+        icon={<IdCardIcon />}
+      />
+
+      <div className="flex flex-col gap-1.5">
+        <label className="flex cursor-pointer items-start gap-3 text-sm text-ink/75">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => {
+              setConsent(e.target.checked);
+              setErrors((er) => ({ ...er, consent: undefined }));
+            }}
+            className="mt-0.5 size-4 shrink-0 accent-ink"
+          />
+          I consent to Gold Truck Foundation verifying my NIN and BVN with the relevant authorities for the purpose of this grant
+          application.
+        </label>
+        {errors.consent && <p role="alert" className="text-xs font-medium text-clay">{errors.consent}</p>}
+      </div>
+
+      <SubmitRow submitting={submitting} label="Submit application" />
+    </form>
+  );
+}
+
+function SubmitRow({ submitting, label }: { submitting: boolean; label: string }) {
+  return (
+    <div className="sticky bottom-0 -mx-6 mt-2 flex items-center justify-end border-t border-ink/10 bg-paper/95 px-6 py-4 backdrop-blur sm:-mx-10 sm:px-10">
+      <button
+        type="submit"
+        disabled={submitting}
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-7 text-[15px] font-semibold text-paper transition hover:bg-gold hover:text-ink disabled:cursor-wait disabled:opacity-70"
+      >
+        {submitting ? (
+          <>
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
+            Submitting…
+          </>
+        ) : (
+          <>
+            {label}
+            <span aria-hidden>→</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+}
+
+function DoneStep({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-6 py-6">
+      <div className="flex size-16 items-center justify-center rounded-full bg-gold text-ink">
+        <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
+          <path d="m5 12 5 5 9-10" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
+      <div>
+        <h3 className="font-display text-4xl text-ink sm:text-5xl">
+          You&apos;re on the <em>road</em>.
+        </h3>
+        <p className="mt-3 max-w-md text-ink/65">
+          Your application and identity details are in. Our review panel responds within 21 days — keep an eye on your inbox.
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        className="inline-flex h-12 items-center rounded-full bg-ink px-7 text-[15px] font-semibold text-paper hover:bg-gold hover:text-ink"
+      >
+        Back to site
+      </button>
+    </div>
+  );
+}
