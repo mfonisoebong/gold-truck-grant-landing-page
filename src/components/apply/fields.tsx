@@ -41,12 +41,14 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
   label: string;
   hint?: string;
   error?: string;
+  /** Shows an "Optional" tag next to the label. */
+  optional?: boolean;
 };
 
-export function TextField({ label, hint, error, className, ...props }: TextFieldProps) {
+export function TextField({ label, hint, error, optional, className, ...props }: TextFieldProps) {
   const id = useId();
   return (
-    <FieldShell id={id} label={label} hint={hint} error={error}>
+    <FieldShell id={id} label={label} hint={hint} error={error} optional={optional}>
       <input
         id={id}
         aria-invalid={Boolean(error)}
@@ -195,22 +197,47 @@ export function FileField({
   );
 }
 
+type CameraMode = {
+  /** Which camera to ask for: the front one for selfies, the rear one for documents. */
+  facing: "user" | "environment";
+  /** Guide drawn over the preview. */
+  frame: "oval" | "card";
+  /** File name prefix for captured photos. */
+  name: string;
+  tip: string;
+};
+
 /**
- * Selfie field: upload a photo, or take one with the device camera.
+ * A file field that can also take a photo with the device camera, in the browser.
+ * Works on phones (front or rear camera) and laptops (webcam).
  */
-export function SelfieField({
+export function CameraFileField({
+  label,
+  hint,
+  accept,
+  capture,
   file,
   onChange,
   error,
+  icon,
+  camera,
 }: {
+  label: string;
+  hint: string;
+  accept: string;
+  /** Passed to the upload input. Leave unset to let phones offer files, photos and camera. */
+  capture?: "user" | "environment";
   file: File | null;
   onChange: (file: File | null) => void;
   error?: string;
+  icon: ReactNode;
+  camera: CameraMode;
 }) {
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const mirror = camera.facing === "user"; // a front camera preview feels natural mirrored
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -223,12 +250,16 @@ export function SelfieField({
   const startCamera = async () => {
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError("Your browser can't open the camera here. Upload a photo instead.");
+      setCameraError("Your browser can't open the camera here. Upload a file instead.");
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 720 } },
+        // Documents need more resolution than a selfie for the text to stay legible.
+        video:
+          camera.facing === "user"
+            ? { facingMode: "user", width: { ideal: 720 }, height: { ideal: 720 } }
+            : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
         audio: false,
       });
       streamRef.current = stream;
@@ -240,26 +271,30 @@ export function SelfieField({
         }
       });
     } catch {
-      setCameraError("Camera access was blocked. Allow it in your browser, or upload a photo.");
+      setCameraError("Camera access was blocked. Allow it in your browser, or upload a file.");
     }
   };
 
-  const capture = () => {
+  const takePhoto = () => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
-    const size = Math.min(video.videoWidth, video.videoHeight);
+    const { videoWidth: vw, videoHeight: vh } = video;
+    // Selfies are cropped square around the face; documents keep the whole frame.
+    const [sw, sh] = camera.frame === "oval" ? [Math.min(vw, vh), Math.min(vw, vh)] : [vw, vh];
     const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = sw;
+    canvas.height = sh;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    // Mirror so the saved photo matches the preview the user saw.
-    ctx.translate(size, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(video, (video.videoWidth - size) / 2, (video.videoHeight - size) / 2, size, size, 0, 0, size, size);
+    if (mirror) {
+      // Mirror so the saved photo matches the preview the user saw.
+      ctx.translate(sw, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, sw, sh);
     canvas.toBlob(
       (blob) => {
-        if (blob) onChange(new File([blob], `selfie-${Date.now()}.jpg`, { type: "image/jpeg" }));
+        if (blob) onChange(new File([blob], `${camera.name}-${Date.now()}.jpg`, { type: "image/jpeg" }));
         stopCamera();
       },
       "image/jpeg",
@@ -270,11 +305,23 @@ export function SelfieField({
   if (cameraOn) {
     return (
       <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium text-ink">Selfie</span>
+        <span className="text-sm font-medium text-ink">{label}</span>
         <div className="relative overflow-hidden rounded-xl bg-ink">
-          <video ref={videoRef} playsInline muted className="aspect-square w-full -scale-x-100 object-cover sm:aspect-video" />
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            className={`w-full object-cover ${mirror ? "-scale-x-100" : ""} ${
+              camera.frame === "oval" ? "aspect-square sm:aspect-video" : "aspect-[4/3] sm:aspect-video"
+            }`}
+          />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="aspect-[3/4] h-3/4 rounded-[50%] border-2 border-dashed border-gold/80" />
+            {camera.frame === "oval" ? (
+              <div className="aspect-[3/4] h-3/4 rounded-[50%] border-2 border-dashed border-gold/80" />
+            ) : (
+              // ID-1 card proportions (85.6 × 54 mm), the size of most national ID cards.
+              <div className="aspect-[1.586] w-[85%] rounded-xl border-2 border-dashed border-gold/80" />
+            )}
           </div>
           <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 bg-gradient-to-t from-ink/80 to-transparent p-4">
             <button
@@ -286,13 +333,13 @@ export function SelfieField({
             </button>
             <button
               type="button"
-              onClick={capture}
+              onClick={takePhoto}
               aria-label="Take photo"
               className="size-14 rounded-full border-4 border-paper bg-gold transition hover:scale-105 active:scale-95"
             />
           </div>
         </div>
-        <p className="text-xs text-ink/55">Centre your face in the oval, in good light.</p>
+        <p className="text-xs text-ink/55">{camera.tip}</p>
       </div>
     );
   }
@@ -300,14 +347,14 @@ export function SelfieField({
   return (
     <div className="flex flex-col gap-2">
       <FileField
-        label="Selfie"
-        hint="A clear, front-facing photo · JPG, PNG or WebP · max 5 MB"
-        accept="image/jpeg,image/png,image/webp"
-        capture="user"
+        label={label}
+        hint={hint}
+        accept={accept}
+        capture={capture}
         file={file}
         onChange={onChange}
         error={error}
-        icon={<FaceIcon />}
+        icon={icon}
       />
       <div className="flex items-center gap-2 text-xs text-ink/60">
         <span>or</span>
@@ -321,6 +368,62 @@ export function SelfieField({
       </div>
       {cameraError && <p className="text-xs font-medium text-clay">{cameraError}</p>}
     </div>
+  );
+}
+
+/** Selfie: upload a photo, or take one with the front camera. */
+export function SelfieField({
+  file,
+  onChange,
+  error,
+}: {
+  file: File | null;
+  onChange: (file: File | null) => void;
+  error?: string;
+}) {
+  return (
+    <CameraFileField
+      label="Selfie"
+      hint="A clear, front-facing photo · JPG, PNG or WebP · max 5 MB"
+      accept="image/jpeg,image/png,image/webp"
+      capture="user"
+      file={file}
+      onChange={onChange}
+      error={error}
+      icon={<FaceIcon />}
+      camera={{ facing: "user", frame: "oval", name: "selfie", tip: "Centre your face in the oval, in good light." }}
+    />
+  );
+}
+
+/** National ID: upload a photo or scanned PDF, or photograph the card with the rear camera. */
+export function IdDocumentField({
+  file,
+  onChange,
+  error,
+  accept,
+}: {
+  file: File | null;
+  onChange: (file: File | null) => void;
+  error?: string;
+  accept: string;
+}) {
+  return (
+    <CameraFileField
+      label="National ID document"
+      hint="Photo or scan of your national ID · JPG, PNG, WebP or PDF · max 5 MB"
+      accept={accept}
+      file={file}
+      onChange={onChange}
+      error={error}
+      icon={<IdCardIcon />}
+      camera={{
+        facing: "environment",
+        frame: "card",
+        name: "national-id",
+        tip: "Fit your ID inside the frame on a flat surface, with no glare and all text readable.",
+      }}
+    />
   );
 }
 

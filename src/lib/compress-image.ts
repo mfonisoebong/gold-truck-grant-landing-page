@@ -11,7 +11,8 @@ const QUALITIES = [0.85, 0.75, 0.65, 0.5];
  * file if it's already small or the browser can't process it.
  */
 export async function compressImage(file: File): Promise<File> {
-  if (file.size <= SKIP_BELOW_BYTES) return file;
+  // PDFs and other non-images go up unchanged.
+  if (!file.type.startsWith("image/") || file.size <= SKIP_BELOW_BYTES) return file;
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     let dimension = MAX_DIMENSION;

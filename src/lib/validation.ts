@@ -13,6 +13,8 @@ export const CV_TYPES = [
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ] as const;
+/** National ID: a photo (uploaded or taken with the camera) or a scanned PDF. */
+export const ID_DOCUMENT_TYPES = [...IMAGE_TYPES, "application/pdf"] as const;
 
 export type FieldErrors = Partial<Record<string, string>>;
 
@@ -28,8 +30,44 @@ export type ApplicationInput = {
 
 export type KycInput = {
   nin: string;
+  /** "YYYY-MM-DD", as produced by <input type="date">. */
+  dateOfBirth: string;
+  /** Optional; last 4 digits of a US Social Security Number. */
+  ssnLast4: string;
   ninDocument: File | null;
 };
+
+export const MIN_APPLICANT_AGE = 18;
+const MAX_APPLICANT_AGE = 120;
+export const SSN_LAST4_RE = /^\d{4}$/;
+
+/** Whole years between a "YYYY-MM-DD" birth date and `today`, or null if it isn't a real date. */
+export function ageOn(dateOfBirth: string, today: Date): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth);
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  // Rejects impossible dates such as 2001-02-30, which Date would roll over to March.
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  let age = today.getUTCFullYear() - y;
+  const birthdayPassed = today.getUTCMonth() > mo - 1 || (today.getUTCMonth() === mo - 1 && today.getUTCDate() >= d);
+  if (!birthdayPassed) age--;
+  return age;
+}
+
+export function dateOfBirthError(value: string, today = new Date()): string | undefined {
+  if (!value) return "Date of birth is required.";
+  const age = ageOn(value, today);
+  if (age === null || age < 0 || age > MAX_APPLICANT_AGE) return "Enter a valid date of birth.";
+  if (age < MIN_APPLICANT_AGE) return `You must be at least ${MIN_APPLICANT_AGE} to apply.`;
+  return undefined;
+}
+
+/** Latest birth date that passes the age check, for the date picker's `max`. */
+export function latestAllowedDateOfBirth(today = new Date()) {
+  const d = new Date(Date.UTC(today.getUTCFullYear() - MIN_APPLICANT_AGE, today.getUTCMonth(), today.getUTCDate()));
+  return d.toISOString().slice(0, 10);
+}
 
 export const NAME_RE = /^[\p{L}][\p{L}' .-]{0,59}$/u;
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -115,6 +153,7 @@ export function formatMb(bytes: number) {
 
 function describeTypes(allowed: readonly string[]) {
   if (allowed === IMAGE_TYPES) return "a JPG, PNG or WebP image";
+  if (allowed === ID_DOCUMENT_TYPES) return "a photo (JPG, PNG or WebP) or a PDF";
   return "a PDF or Word document";
 }
 
@@ -155,7 +194,12 @@ export function validateKyc(input: KycInput): FieldErrors {
   if (!nin) errors.nin = "National ID number is required.";
   else if (!NATIONAL_ID_RE.test(nin)) errors.nin = "Enter the number exactly as shown on your ID: 4–20 letters and digits.";
 
-  const docError = checkFile(input.ninDocument, IMAGE_TYPES, "National ID document image", true);
+  const dobMessage = dateOfBirthError(input.dateOfBirth);
+  if (dobMessage) errors.dateOfBirth = dobMessage;
+
+  if (input.ssnLast4 && !SSN_LAST4_RE.test(input.ssnLast4)) errors.ssnLast4 = "Enter exactly 4 digits, or leave it blank.";
+
+  const docError = checkFile(input.ninDocument, ID_DOCUMENT_TYPES, "National ID document", true);
   if (docError) errors.ninDocument = docError;
 
   return errors;

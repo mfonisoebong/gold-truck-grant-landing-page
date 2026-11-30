@@ -5,7 +5,8 @@ import {
   CV_TYPES,
   formatUsd,
   hasErrors,
-  IMAGE_TYPES,
+  ID_DOCUMENT_TYPES,
+  latestAllowedDateOfBirth,
   MAX_GRANT_USD,
   MIN_GRANT_USD,
   normalizeNationalId,
@@ -22,7 +23,7 @@ import {
   type ApplicationSession,
   type SubmitProgress,
 } from "@/lib/applications-api";
-import { DocIcon, FileField, IdCardIcon, SelfieField, TextField } from "./fields";
+import { DocIcon, FileField, IdDocumentField, SelfieField, TextField } from "./fields";
 
 type Step = "application" | "kyc" | "done";
 
@@ -85,7 +86,7 @@ function ApplyFlow({ onClose }: { onClose: () => void }) {
         </div>
         <ol className="relative flex flex-col gap-5">
           <StepItem index={1} title="Your application" desc="Who you are, plus a selfie" state={step === "application" ? "current" : "done"} />
-          <StepItem index={2} title="Identity (KYC)" desc="National ID number & document" state={step === "kyc" ? "current" : step === "done" ? "done" : "todo"} />
+          <StepItem index={2} title="Identity (KYC)" desc="ID, date of birth & ID document" state={step === "kyc" ? "current" : step === "done" ? "done" : "todo"} />
           <StepItem index={3} title="Review" desc="Decision within 21 days" state={step === "done" ? "current" : "todo"} />
         </ol>
         <p className="relative text-xs leading-relaxed text-paper/50">
@@ -262,6 +263,8 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
 
 function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () => void }) {
   const [nin, setNin] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [ssnLast4, setSsnLast4] = useState("");
   const [doc, setDoc] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -275,15 +278,20 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
     if (errors.nin) setErrors((er) => ({ ...er, nin: undefined }));
   };
 
+  const onSsnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSsnLast4(e.target.value.replace(/D/g, "").slice(0, 4));
+    if (errors.ssnLast4) setErrors((er) => ({ ...er, ssnLast4: undefined }));
+  };
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const found = validateKyc({ nin, ninDocument: doc });
+    const found = validateKyc({ nin, dateOfBirth, ssnLast4, ninDocument: doc });
     if (!consent) found.consent = "Please confirm you consent to identity verification.";
     setErrors(found);
     if (hasErrors(found) || !doc) return;
 
     const result = await runSubmit(
-      () => submitKyc(session, { nin: normalizeNationalId(nin), ninDocument: doc, consent }, setProgress),
+      () => submitKyc(session, { nin: normalizeNationalId(nin), dateOfBirth, ssnLast4, ninDocument: doc, consent }, setProgress),
       setErrors,
       setFormError,
     );
@@ -296,7 +304,7 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
       <div>
         <h3 className="font-display text-3xl text-ink sm:text-4xl">Verify your identity</h3>
         <p className="mt-1 text-sm text-ink/60">
-          Grants are paid to verified founders only. Your national ID number is never shared outside our verification partners.
+          Grants are paid to verified founders only. Your identity details are never shared outside our verification partners.
         </p>
       </div>
 
@@ -314,18 +322,44 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
         className="font-mono tracking-widest"
       />
 
-      <FileField
-        label="National ID document"
-        hint="Photo of your national ID card or slip · JPG, PNG or WebP · max 5 MB"
-        accept={IMAGE_TYPES.join(",")}
-        capture="environment"
+      <div className="grid gap-5 sm:grid-cols-2">
+        <TextField
+          label="Date of birth"
+          name="dateOfBirth"
+          type="date"
+          autoComplete="bday"
+          max={latestAllowedDateOfBirth()}
+          value={dateOfBirth}
+          onChange={(e) => {
+            setDateOfBirth(e.target.value);
+            if (errors.dateOfBirth) setErrors((er) => ({ ...er, dateOfBirth: undefined }));
+          }}
+          error={errors.dateOfBirth}
+          hint="You must be 18 or older"
+        />
+        <TextField
+          label="Last 4 digits of SSN"
+          optional
+          name="ssnLast4"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="1234"
+          value={ssnLast4}
+          onChange={onSsnChange}
+          error={errors.ssnLast4}
+          hint="US applicants only"
+          className="font-mono tracking-widest"
+        />
+      </div>
+
+      <IdDocumentField
+        accept={ID_DOCUMENT_TYPES.join(",")}
         file={doc}
         onChange={(f) => {
           setDoc(f);
           setErrors((er) => ({ ...er, ninDocument: undefined }));
         }}
         error={errors.ninDocument}
-        icon={<IdCardIcon />}
       />
 
       <div className="flex flex-col gap-1.5">
@@ -339,8 +373,8 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
             }}
             className="mt-0.5 size-4 shrink-0 accent-ink"
           />
-          I consent to Gold Truck Foundation verifying my national ID number with the relevant authorities for the purpose of this
-          grant application.
+          I consent to Gold Truck Foundation verifying my identity details with the relevant authorities for the purpose of this grant
+          application.
         </label>
         {errors.consent && <p role="alert" className="text-xs font-medium text-clay">{errors.consent}</p>}
       </div>
