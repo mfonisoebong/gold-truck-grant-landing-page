@@ -72,6 +72,23 @@ function useObjectUrl(file: File | null) {
   return url;
 }
 
+/**
+ * Shows a file name on one line, shortening the middle so the extension stays
+ * visible: "my-very-long-curriculum-vi….pdf". The full name is in the tooltip.
+ */
+function FileName({ name }: { name: string }) {
+  const dot = name.lastIndexOf(".");
+  const hasExt = dot > 0 && name.length - dot <= 6;
+  const base = hasExt ? name.slice(0, dot) : name;
+  const ext = hasExt ? name.slice(dot) : "";
+  return (
+    <p className="flex min-w-0 text-sm font-medium text-ink" title={name}>
+      <span className="truncate">{base}</span>
+      <span className="shrink-0">{ext}</span>
+    </p>
+  );
+}
+
 function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -136,7 +153,7 @@ export function FileField({
         <div className="min-w-0 flex-1">
           {file ? (
             <>
-              <p className="truncate text-sm font-medium text-ink">{file.name}</p>
+              <FileName name={file.name} />
               <p className="text-xs text-ink/55">{formatBytes(file.size)}</p>
             </>
           ) : (
@@ -157,7 +174,7 @@ export function FileField({
               onChange(null);
               if (inputRef.current) inputRef.current.value = "";
             }}
-            className="relative z-10 rounded-full px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5 hover:text-ink"
+            className="relative z-10 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-ink/70 hover:bg-ink/5 hover:text-ink"
           >
             Remove
           </button>

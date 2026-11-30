@@ -15,7 +15,13 @@ import {
   validateKyc,
   type FieldErrors,
 } from "@/lib/validation";
-import { SubmitError, submitApplication, submitKyc, type ApplicationSession } from "@/lib/applications-api";
+import {
+  SubmitError,
+  submitApplication,
+  submitKyc,
+  type ApplicationSession,
+  type SubmitProgress,
+} from "@/lib/applications-api";
 import { DocIcon, FileField, IdCardIcon, SelfieField, TextField } from "./fields";
 
 type Step = "application" | "kyc" | "done";
@@ -65,7 +71,9 @@ function ApplyFlow({ onClose }: { onClose: () => void }) {
   const [session, setSession] = useState<ApplicationSession | null>(null);
 
   return (
-    <div className="grid h-full overflow-hidden bg-paper sm:max-h-[92dvh] sm:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] sm:rounded-[28px]">
+    // grid-cols-1 = minmax(0, 1fr): without it the mobile column grows to fit its widest
+    // content (e.g. a long file name) and pushes the form off-screen.
+    <div className="grid h-full grid-cols-1 overflow-hidden bg-paper sm:max-h-[92dvh] sm:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] sm:rounded-[28px]">
       {/* Side rail */}
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-ink p-8 text-paper sm:flex">
         <div className="absolute -top-24 -right-24 size-64 rounded-full bg-gold/20 blur-3xl" aria-hidden />
@@ -86,7 +94,7 @@ function ApplyFlow({ onClose }: { onClose: () => void }) {
       </aside>
 
       {/* Main */}
-      <div className="flex min-h-0 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-col">
         <header className="flex items-center justify-between border-b border-ink/10 px-6 py-4 sm:px-10">
           <div className="sm:hidden">
             <p className="font-mono text-[11px] tracking-[0.2em] text-ink/60 uppercase">
@@ -108,7 +116,9 @@ function ApplyFlow({ onClose }: { onClose: () => void }) {
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-8 sm:px-10">
+        {/* No bottom padding: a sticky element sticks to the scroll area's edge *minus* its padding,
+            so bottom padding would float the submit bar above the bottom with the form showing beneath it. */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-8 sm:px-10">
           {step === "application" && (
             <ApplicationStep
               onDone={(s) => {
@@ -163,7 +173,8 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
   const [cv, setCv] = useState<File | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  // null when idle; otherwise how far the current submission has got.
+  const [progress, setProgress] = useState<SubmitProgress | null>(null);
 
   const set = (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setValues((v) => ({ ...v, [key]: e.target.value }));
@@ -185,9 +196,8 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
     setErrors(found);
     if (hasErrors(found) || !selfie) return;
 
-    setSubmitting(true);
-    const session = await runSubmit(() => submitApplication({ ...values, selfie, cv }), setErrors, setFormError);
-    setSubmitting(false);
+    const session = await runSubmit(() => submitApplication({ ...values, selfie, cv }, setProgress), setErrors, setFormError);
+    setProgress(null);
     if (session) onDone(session);
   };
 
@@ -245,7 +255,7 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
       />
 
       <FormError message={formError} />
-      <SubmitRow submitting={submitting} label="Continue to KYC" />
+      <SubmitRow progress={progress} label="Continue to KYC" />
     </form>
   );
 }
@@ -256,7 +266,8 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  // null when idle; otherwise how far the current submission has got.
+  const [progress, setProgress] = useState<SubmitProgress | null>(null);
 
   // Letters, digits, spaces and dashes only; formats vary by country.
   const onNinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -271,9 +282,12 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
     setErrors(found);
     if (hasErrors(found) || !doc) return;
 
-    setSubmitting(true);
-    const result = await runSubmit(() => submitKyc(session, { nin: normalizeNationalId(nin), ninDocument: doc, consent }), setErrors, setFormError);
-    setSubmitting(false);
+    const result = await runSubmit(
+      () => submitKyc(session, { nin: normalizeNationalId(nin), ninDocument: doc, consent }, setProgress),
+      setErrors,
+      setFormError,
+    );
+    setProgress(null);
     if (result) onDone();
   };
 
@@ -332,7 +346,7 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
       </div>
 
       <FormError message={formError} />
-      <SubmitRow submitting={submitting} label="Submit application" />
+      <SubmitRow progress={progress} label="Submit application" />
     </form>
   );
 }
@@ -346,26 +360,62 @@ function FormError({ message }: { message: string | null }) {
   );
 }
 
-function SubmitRow({ submitting, label }: { submitting: boolean; label: string }) {
+function progressLabel(progress: SubmitProgress) {
+  switch (progress.phase) {
+    case "preparing":
+      return "Preparing your files…";
+    case "uploading":
+      return progress.percent < 100 ? `Uploading… ${progress.percent}%` : "Uploading… 100%";
+    case "processing":
+      return "Finishing up…";
+  }
+}
+
+function SubmitRow({ progress, label }: { progress: SubmitProgress | null; label: string }) {
+  const busy = progress !== null;
+  // Preparing and finishing have no measurable progress, so the bar animates instead of filling.
+  const percent = progress?.phase === "uploading" ? progress.percent : progress?.phase === "processing" ? 100 : null;
+
   return (
-    <div className="sticky bottom-0 -mx-6 mt-2 flex items-center justify-end border-t border-ink/10 bg-paper/95 px-6 py-4 backdrop-blur sm:-mx-10 sm:px-10">
-      <button
-        type="submit"
-        disabled={submitting}
-        className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-7 text-[15px] font-semibold text-paper transition hover:bg-gold hover:text-ink disabled:cursor-wait disabled:opacity-70"
-      >
-        {submitting ? (
-          <>
-            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
-            Submitting…
-          </>
-        ) : (
-          <>
-            {label}
-            <span aria-hidden>→</span>
-          </>
-        )}
-      </button>
+    <div className="sticky bottom-0 -mx-6 mt-2 border-t border-ink/10 bg-paper/95 backdrop-blur sm:-mx-10">
+      {busy && (
+        <div
+          role="progressbar"
+          aria-label="Upload progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent ?? undefined}
+          className="absolute inset-x-0 -top-px h-1 overflow-hidden bg-ink/10"
+        >
+          {percent === null ? (
+            <div className="h-full w-1/3 animate-progress-indeterminate bg-gold" />
+          ) : (
+            <div className="h-full bg-gold transition-[width] duration-300 ease-out" style={{ width: `${percent}%` }} />
+          )}
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-4 px-6 py-4 sm:px-10">
+        <p className="min-w-0 truncate text-sm text-ink/65" aria-live="polite">
+          {busy ? progressLabel(progress) : ""}
+        </p>
+        <button
+          type="submit"
+          disabled={busy}
+          className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-ink px-7 text-[15px] font-semibold text-paper transition hover:bg-gold hover:text-ink disabled:cursor-wait disabled:opacity-70"
+        >
+          {busy ? (
+            <>
+              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
+              {progress.phase === "uploading" ? `${progress.percent}%` : "Please wait"}
+            </>
+          ) : (
+            <>
+              {label}
+              <span aria-hidden>→</span>
+            </>
+          )}
+        </button>
+      </div>
     </div>
   );
 }

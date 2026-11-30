@@ -17,6 +17,17 @@
   --animate-marquee: marquee 38s linear infinite;
   --animate-spin-slow: spin 22s linear infinite;
   --animate-rise: rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-progress-indeterminate: progress-indeterminate 1.2s ease-in-out infinite;
+
+  /* Upload bar while there's no measurable progress (preparing files). */
+  @keyframes progress-indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
 
   @keyframes marquee {
     from {
