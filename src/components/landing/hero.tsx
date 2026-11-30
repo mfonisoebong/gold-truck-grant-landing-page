@@ -1,7 +1,9 @@
 import { ApplyButton } from "@/components/apply/apply-context";
+import { RoadStrip } from "@/components/illustrations/truck";
 import { Logo, Sparkle } from "./brand";
 
 const NAV = [
+  { href: "#story", label: "Our story" },
   { href: "#tracks", label: "Grants" },
   { href: "#route", label: "Process" },
   { href: "#founders", label: "Founders" },
@@ -34,7 +36,7 @@ export function Nav() {
 
 export function Hero() {
   return (
-    <section id="top" className="grain relative overflow-hidden pt-36 pb-20 sm:pt-44 sm:pb-28">
+    <section id="top" className="grain relative overflow-hidden pt-36 sm:pt-44">
       <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" aria-hidden />
       <div className="absolute top-24 -left-40 size-[32rem] rounded-full bg-gold/30 blur-[120px]" aria-hidden />
 
@@ -50,19 +52,20 @@ export function Hero() {
           </a>
 
           <h1 className="mt-7 font-display text-[clamp(3.2rem,8.5vw,6.8rem)] leading-[0.92] tracking-[-0.02em] text-ink">
-            Grants for founders who{" "}
+            Fuel for startups just{" "}
             <span className="relative inline-block italic">
-              build
+              starting
               <svg viewBox="0 0 200 20" className="absolute -bottom-1 left-0 w-full text-gold" preserveAspectRatio="none" aria-hidden>
                 <path d="M2 14C50 4 150 4 198 12" stroke="currentColor" strokeWidth="6" fill="none" strokeLinecap="round" />
               </svg>
             </span>{" "}
-            before they&apos;re <em className="text-moss">ready.</em>
+            &amp; ventures already <em className="text-moss">moving.</em>
           </h1>
 
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink/70">
-            Gold Truck Foundation hauls early-stage African startups forward with equity-free capital, hands-on operators and a
-            network that keeps moving long after the cheque clears.
+            Gold Truck has moved Nigeria&apos;s goods for over a decade. Now our foundation backs new startups and existing
+            ventures with equity-free grants from $2,000 to $400,000 — plus hands-on operators and a logistics network that keeps
+            moving long after the funds land.
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-5">
@@ -78,7 +81,7 @@ export function Hero() {
           <dl className="mt-14 grid max-w-lg grid-cols-3 gap-6 border-t border-ink/15 pt-6">
             {[
               ["0%", "equity taken"],
-              ["₦25M", "max per startup"],
+              ["$2K–$400K", "grant range"],
               ["21 days", "to a decision"],
             ].map(([value, label]) => (
               <div key={label}>
@@ -92,6 +95,8 @@ export function Hero() {
 
         <GrantTicket />
       </div>
+
+      <RoadStrip />
     </section>
   );
 }
@@ -121,7 +126,8 @@ function GrantTicket() {
             <span>No. 07—184</span>
           </div>
           <p className="mt-8 font-mono text-[11px] tracking-[0.2em] text-gold uppercase">Up to</p>
-          <p className="font-display text-6xl leading-none">₦25,000,000</p>
+          <p className="font-display text-7xl leading-none">$400,000</p>
+          <p className="mt-2 font-mono text-xs tracking-[0.15em] text-paper/70 uppercase">Grants from $2,000</p>
           <p className="mt-3 text-sm text-paper/60">Non-dilutive. No interest. No strings — just milestones.</p>
         </div>
 
@@ -133,7 +139,7 @@ function GrantTicket() {
 
         <dl className="relative grid grid-cols-2 gap-x-6 gap-y-5 p-7 text-sm">
           {[
-            ["Passenger", "You + co-founders"],
+            ["Passenger", "New & existing ventures"],
             ["Equity", "0.00%"],
             ["Departs", "Feb 2027"],
             ["Destination", "Product-market fit"],

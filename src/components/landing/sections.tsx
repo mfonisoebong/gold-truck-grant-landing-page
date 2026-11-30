@@ -1,4 +1,5 @@
 import { ApplyButton } from "@/components/apply/apply-context";
+import { Truck } from "@/components/illustrations/truck";
 import { Eyebrow, Logo, Sparkle, TruckIcon } from "./brand";
 
 const SECTORS = ["Fintech", "Agritech", "Climate", "Healthtech", "Logistics", "Edtech", "Creator tools", "Deep tech", "Mobility", "Energy"];
@@ -30,8 +31,8 @@ export function Impact() {
           </h2>
         </div>
         <p className="max-w-sm text-ink/65">
-          Since 2019 we&apos;ve backed founders at the messy beginning — before the deck is polished and before anyone else is
-          paying attention.
+          Since 2019 we&apos;ve backed founders at the messy beginning and ventures deep into the long haul of scaling — often
+          before anyone else is paying attention.
         </p>
       </div>
 
@@ -39,9 +40,9 @@ export function Impact() {
         <div className="relative overflow-hidden rounded-3xl bg-gold p-8 md:col-span-2 md:row-span-2">
           <TruckIcon className="absolute -right-10 -bottom-10 size-72 text-ink/10" />
           <p className="font-mono text-xs tracking-[0.2em] text-ink/60 uppercase">Deployed to date</p>
-          <p className="mt-4 font-display text-[clamp(4.5rem,11vw,8.5rem)] leading-[0.85] text-ink">₦1.2B</p>
+          <p className="mt-4 font-display text-[clamp(4.5rem,11vw,8.5rem)] leading-[0.85] text-ink">$14M</p>
           <p className="mt-6 max-w-xs text-ink/75">
-            Across 6 cohorts, every naira of it equity-free. Founders keep 100% of what they build.
+            Across 6 cohorts, funded by our haulage profits and every dollar of it equity-free. Founders keep 100% of what they build.
           </p>
         </div>
         <Stat value="184" label="Startups funded" className="bg-ink text-paper" />
@@ -65,24 +66,24 @@ function Stat({ value, label, className }: { value: string; label: string; class
 const TRACKS = [
   {
     name: "Spark",
-    amount: "₦5M",
-    stage: "Idea → prototype",
-    blurb: "For first-time founders with a sharp insight and the grit to put a working prototype in front of users.",
+    amount: "$2K–$50K",
+    stage: "New startup · idea to launch",
+    blurb: "Just getting started? We fund new founders with a sharp insight and the grit to put a first product in front of customers.",
     perks: ["6-week build sprint", "Cloud & tooling credits", "Weekly operator office hours"],
   },
   {
     name: "Ignition",
-    amount: "₦15M",
-    stage: "Pre-seed · early traction",
-    blurb: "You have users and signal. We fund the push from early adopters to a repeatable growth engine.",
+    amount: "$50K–$150K",
+    stage: "Early venture · first customers",
+    blurb: "Already trading, with users and signal. We fund the push from early adopters to a repeatable growth engine.",
     perks: ["Dedicated venture partner", "Go-to-market playbooks", "Investor-ready data room review"],
     featured: true,
   },
   {
     name: "Haul",
-    amount: "₦25M",
-    stage: "Revenue · scaling",
-    blurb: "For teams with revenue who need patient capital to expand into new states or markets without giving up equity.",
+    amount: "$150K–$400K",
+    stage: "Existing venture · scaling",
+    blurb: "For established ventures with revenue that need patient capital to expand into new states or markets without giving up equity.",
     perks: ["Regulatory & licensing support", "Enterprise intros", "Demo Day in Lagos & Nairobi"],
   },
 ];
@@ -93,8 +94,12 @@ export function Tracks() {
       <div className="mx-auto max-w-6xl px-5">
         <Eyebrow className="text-ink/60">Grant tracks</Eyebrow>
         <h2 className="mt-4 max-w-3xl font-display text-5xl leading-[1] text-ink sm:text-6xl">
-          Pick the lane that matches <em>where you are</em> — not where you pretend to be.
+          Starting out or already on the road — there&apos;s a lane for <em>where you are</em>.
         </h2>
+        <p className="mt-6 max-w-xl text-ink/65">
+          Grants range from <strong className="font-semibold text-ink">$2,000 to $400,000</strong>, sized to your stage and the
+          plan you bring us.
+        </p>
 
         <div className="mt-14 grid gap-5 lg:grid-cols-3">
           {TRACKS.map((t) => (
@@ -109,10 +114,10 @@ export function Tracks() {
                   Most funded
                 </span>
               )}
-              <p className={`font-mono text-[11px] tracking-[0.2em] uppercase ${t.featured ? "text-gold" : "text-ink/50"}`}>{t.stage}</p>
+              <p className={`font-mono text-[11px] tracking-[0.2em] uppercase ${t.featured ? "pr-28 text-gold" : "text-ink/50"}`}>{t.stage}</p>
               <h3 className="mt-6 font-display text-5xl italic">{t.name}</h3>
-              <p className="mt-2 text-sm opacity-60">Up to</p>
-              <p className="font-display text-6xl leading-none">{t.amount}</p>
+              <p className="mt-2 text-sm opacity-60">Grant range</p>
+              <p className="font-display text-5xl leading-none whitespace-nowrap">{t.amount}</p>
               <p className="mt-6 leading-relaxed opacity-75">{t.blurb}</p>
               <ul className="mt-8 flex flex-col gap-3 border-t border-current/15 pt-6 text-sm">
                 {t.perks.map((p) => (
@@ -251,7 +256,11 @@ const FAQS = [
   },
   {
     q: "Who is eligible?",
-    a: "Founders building a technology-enabled business with at least one co-founder resident in Nigeria. You must be 18+, and the company should have raised less than $500k in total.",
+    a: "Both new startups and existing ventures. Whether you're at the idea stage or already trading with customers and revenue, you can apply. At least one founder must be resident in Nigeria and 18+.",
+  },
+  {
+    q: "How much can I receive?",
+    a: "Grants range from $2,000 to $400,000. New startups typically start in the Spark track ($2K–$50K); established ventures with revenue can apply for up to $400,000 through Haul. The final amount is sized to your stage and plan.",
   },
   {
     q: "Why do you need my NIN and BVN?",
@@ -308,7 +317,6 @@ export function FinalCta() {
   return (
     <section className="px-5 pb-10">
       <div className="grain relative mx-auto max-w-6xl overflow-hidden rounded-[40px] bg-gold px-8 py-20 text-center sm:px-16 sm:py-28">
-        <TruckIcon className="absolute -bottom-16 -left-10 size-80 -scale-x-100 text-ink/[0.07]" />
         <Sparkle className="absolute top-10 right-12 size-10 text-ink" />
         <p className="relative font-mono text-xs tracking-[0.25em] text-ink/70 uppercase">Cohort 07 · Applications close 31.01.2027</p>
         <h2 className="relative mx-auto mt-6 max-w-3xl font-display text-[clamp(3rem,8vw,6.5rem)] leading-[0.92] text-ink">
@@ -316,6 +324,10 @@ export function FinalCta() {
         </h2>
         <div className="relative mt-10 flex justify-center">
           <ApplyButton variant="ink">Apply for a grant</ApplyButton>
+        </div>
+        <div className="relative mx-auto mt-16 max-w-xl" aria-hidden>
+          <Truck trailer="var(--color-ink)" cab="var(--color-moss)" labelColor="var(--color-gold)" className="w-full" />
+          <div className="h-2 rounded-full bg-ink/15" />
         </div>
       </div>
     </section>

@@ -20,9 +20,9 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Gold Truck Foundation — Equity-free grants for early-stage startups",
+  title: "Gold Truck Foundation — Equity-free grants of $2,000 to $400,000",
   description:
-    "Gold Truck Foundation backs ambitious African founders with equity-free grants, mentorship and a network that keeps moving. Applications for Cohort 07 are open.",
+    "Gold Truck Foundation backs new startups and existing ventures with equity-free grants from $2,000 to $400,000, plus mentorship and a logistics network that keeps moving. Applications for Cohort 07 are open.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

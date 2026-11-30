@@ -9,16 +9,26 @@ import {
   validateKyc,
   type FieldErrors,
 } from "@/lib/validation";
+import { SubmitError, submitApplication, submitKyc, type ApplicationSession } from "@/lib/applications-api";
 import { DocIcon, FileField, IdCardIcon, SelfieField, TextField } from "./fields";
 
 type Step = "application" | "kyc" | "done";
 
-/**
- * UI-only placeholder: nothing is sent anywhere yet.
- * Replace with real API calls (multipart FormData) when the backend is ready.
- */
-function simulateSubmit() {
-  return new Promise<void>((resolve) => setTimeout(resolve, 900));
+/** Runs a submission, routing server-side field errors back onto the form. Returns null on failure. */
+async function runSubmit<T>(
+  submit: () => Promise<T>,
+  setErrors: (errors: FieldErrors) => void,
+  setFormError: (message: string | null) => void,
+): Promise<T | null> {
+  setFormError(null);
+  try {
+    return await submit();
+  } catch (err) {
+    const e = err instanceof SubmitError ? err : new SubmitError("Something went wrong. Please try again.");
+    setErrors(e.fieldErrors);
+    setFormError(e.message);
+    return null;
+  }
 }
 
 export function ApplyModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -46,6 +56,7 @@ export function ApplyModal({ open, onClose }: { open: boolean; onClose: () => vo
 
 function ApplyFlow({ onClose }: { onClose: () => void }) {
   const [step, setStep] = useState<Step>("application");
+  const [session, setSession] = useState<ApplicationSession | null>(null);
 
   return (
     <div className="grid h-full overflow-hidden bg-paper sm:max-h-[92dvh] sm:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] sm:rounded-[28px]">
@@ -92,8 +103,15 @@ function ApplyFlow({ onClose }: { onClose: () => void }) {
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-8 sm:px-10">
-          {step === "application" && <ApplicationStep onDone={() => setStep("kyc")} />}
-          {step === "kyc" && <KycStep onDone={() => setStep("done")} />}
+          {step === "application" && (
+            <ApplicationStep
+              onDone={(s) => {
+                setSession(s);
+                setStep("kyc");
+              }}
+            />
+          )}
+          {step === "kyc" && session && <KycStep session={session} onDone={() => setStep("done")} />}
           {step === "done" && <DoneStep onClose={onClose} />}
         </div>
       </div>
@@ -133,11 +151,12 @@ function StepItem({
   );
 }
 
-function ApplicationStep({ onDone }: { onDone: () => void }) {
+function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => void }) {
   const [values, setValues] = useState({ firstName: "", lastName: "", email: "", phone: "" });
   const [selfie, setSelfie] = useState<File | null>(null);
   const [cv, setCv] = useState<File | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const set = (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -149,12 +168,12 @@ function ApplicationStep({ onDone }: { onDone: () => void }) {
     e.preventDefault();
     const found = validateApplication({ ...values, selfie, cv });
     setErrors(found);
-    if (hasErrors(found)) return;
+    if (hasErrors(found) || !selfie) return;
 
     setSubmitting(true);
-    await simulateSubmit();
+    const session = await runSubmit(() => submitApplication({ ...values, selfie, cv }), setErrors, setFormError);
     setSubmitting(false);
-    onDone();
+    if (session) onDone(session);
   };
 
   return (
@@ -194,17 +213,19 @@ function ApplicationStep({ onDone }: { onDone: () => void }) {
         icon={<DocIcon />}
       />
 
+      <FormError message={formError} />
       <SubmitRow submitting={submitting} label="Continue to KYC" />
     </form>
   );
 }
 
-function KycStep({ onDone }: { onDone: () => void }) {
+function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () => void }) {
   const [nin, setNin] = useState("");
   const [bvn, setBvn] = useState("");
   const [doc, setDoc] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const digits = (setter: (v: string) => void, key: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -217,12 +238,12 @@ function KycStep({ onDone }: { onDone: () => void }) {
     const found = validateKyc({ nin, bvn, ninDocument: doc });
     if (!consent) found.consent = "Please confirm you consent to identity verification.";
     setErrors(found);
-    if (hasErrors(found)) return;
+    if (hasErrors(found) || !doc) return;
 
     setSubmitting(true);
-    await simulateSubmit();
+    const result = await runSubmit(() => submitKyc(session, { nin, bvn, ninDocument: doc, consent }), setErrors, setFormError);
     setSubmitting(false);
-    onDone();
+    if (result) onDone();
   };
 
   return (
@@ -292,8 +313,18 @@ function KycStep({ onDone }: { onDone: () => void }) {
         {errors.consent && <p role="alert" className="text-xs font-medium text-clay">{errors.consent}</p>}
       </div>
 
+      <FormError message={formError} />
       <SubmitRow submitting={submitting} label="Submit application" />
     </form>
+  );
+}
+
+function FormError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="rounded-2xl border border-clay/30 bg-clay/10 px-4 py-3 text-sm font-medium text-clay">
+      {message}
+    </p>
   );
 }
 
