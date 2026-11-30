@@ -8,6 +8,7 @@ import {
   IMAGE_TYPES,
   MAX_GRANT_USD,
   MIN_GRANT_USD,
+  normalizeNationalId,
   parseUsd,
   trackFor,
   validateApplication,
@@ -76,7 +77,7 @@ function ApplyFlow({ onClose }: { onClose: () => void }) {
         </div>
         <ol className="relative flex flex-col gap-5">
           <StepItem index={1} title="Your application" desc="Who you are, plus a selfie" state={step === "application" ? "current" : "done"} />
-          <StepItem index={2} title="Identity (KYC)" desc="NIN, BVN & ID document" state={step === "kyc" ? "current" : step === "done" ? "done" : "todo"} />
+          <StepItem index={2} title="Identity (KYC)" desc="National ID number & document" state={step === "kyc" ? "current" : step === "done" ? "done" : "todo"} />
           <StepItem index={3} title="Review" desc="Decision within 21 days" state={step === "done" ? "current" : "todo"} />
         </ol>
         <p className="relative text-xs leading-relaxed text-paper/50">
@@ -198,10 +199,10 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <TextField label="First name" name="firstName" autoComplete="given-name" placeholder="Adaeze" value={values.firstName} onChange={set("firstName")} error={errors.firstName} />
-        <TextField label="Last name" name="lastName" autoComplete="family-name" placeholder="Okafor" value={values.lastName} onChange={set("lastName")} error={errors.lastName} />
+        <TextField label="First name" name="firstName" autoComplete="given-name" placeholder="Amara" value={values.firstName} onChange={set("firstName")} error={errors.firstName} />
+        <TextField label="Last name" name="lastName" autoComplete="family-name" placeholder="Lindqvist" value={values.lastName} onChange={set("lastName")} error={errors.lastName} />
         <TextField label="Email" name="email" type="email" autoComplete="email" placeholder="you@startup.com" value={values.email} onChange={set("email")} error={errors.email} />
-        <TextField label="Phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 123 4567" value={values.phone} onChange={set("phone")} error={errors.phone} />
+        <TextField label="Phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+44 20 7946 0958" hint="Include your country code" value={values.phone} onChange={set("phone")} error={errors.phone} />
         <TextField
           label="Grant amount requested (USD)"
           name="amount"
@@ -232,7 +233,7 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
       <FileField
         label="CV / Resume"
         optional
-        hint="PDF or Word · max 2.5 MB"
+        hint="PDF or Word · max 5 MB"
         accept={CV_TYPES.join(",")}
         file={cv}
         onChange={(f) => {
@@ -251,27 +252,27 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
 
 function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () => void }) {
   const [nin, setNin] = useState("");
-  const [bvn, setBvn] = useState("");
   const [doc, setDoc] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const digits = (setter: (v: string) => void, key: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    setter(e.target.value.replace(/\D/g, "").slice(0, 11));
-    if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
+  // Letters, digits, spaces and dashes only; formats vary by country.
+  const onNinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setNin(e.target.value.replace(/[^A-Za-z0-9 -]/g, "").toUpperCase().slice(0, 30));
+    if (errors.nin) setErrors((er) => ({ ...er, nin: undefined }));
   };
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const found = validateKyc({ nin, bvn, ninDocument: doc });
+    const found = validateKyc({ nin, ninDocument: doc });
     if (!consent) found.consent = "Please confirm you consent to identity verification.";
     setErrors(found);
     if (hasErrors(found) || !doc) return;
 
     setSubmitting(true);
-    const result = await runSubmit(() => submitKyc(session, { nin, bvn, ninDocument: doc, consent }), setErrors, setFormError);
+    const result = await runSubmit(() => submitKyc(session, { nin: normalizeNationalId(nin), ninDocument: doc, consent }), setErrors, setFormError);
     setSubmitting(false);
     if (result) onDone();
   };
@@ -281,40 +282,27 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
       <div>
         <h3 className="font-display text-3xl text-ink sm:text-4xl">Verify your identity</h3>
         <p className="mt-1 text-sm text-ink/60">
-          Grants are paid to verified founders only. Your NIN and BVN are never shared outside our verification partners.
+          Grants are paid to verified founders only. Your national ID number is never shared outside our verification partners.
         </p>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <TextField
-          label="NIN"
-          name="nin"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="11-digit National ID Number"
-          value={nin}
-          onChange={digits(setNin, "nin")}
-          error={errors.nin}
-          hint={`${nin.length}/11 digits`}
-          className="font-mono tracking-widest"
-        />
-        <TextField
-          label="BVN"
-          name="bvn"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="11-digit Bank Verification Number"
-          value={bvn}
-          onChange={digits(setBvn, "bvn")}
-          error={errors.bvn}
-          hint={`${bvn.length}/11 digits · dial *565*0# to retrieve`}
-          className="font-mono tracking-widest"
-        />
-      </div>
+      <TextField
+        label="National ID number"
+        name="nin"
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        placeholder="e.g. AB1234567"
+        value={nin}
+        onChange={onNinChange}
+        error={errors.nin}
+        hint="Exactly as shown on your national ID card or document"
+        className="font-mono tracking-widest"
+      />
 
       <FileField
-        label="NIN document"
-        hint="Photo of your NIN slip or card · JPG, PNG or WebP · max 5 MB"
+        label="National ID document"
+        hint="Photo of your national ID card or slip · JPG, PNG or WebP · max 5 MB"
         accept={IMAGE_TYPES.join(",")}
         capture="environment"
         file={doc}
@@ -337,8 +325,8 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
             }}
             className="mt-0.5 size-4 shrink-0 accent-ink"
           />
-          I consent to Gold Truck Foundation verifying my NIN and BVN with the relevant authorities for the purpose of this grant
-          application.
+          I consent to Gold Truck Foundation verifying my national ID number with the relevant authorities for the purpose of this
+          grant application.
         </label>
         {errors.consent && <p role="alert" className="text-xs font-medium text-clay">{errors.consent}</p>}
       </div>

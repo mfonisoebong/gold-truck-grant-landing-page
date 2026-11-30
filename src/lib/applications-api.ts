@@ -1,7 +1,9 @@
 import { compressImage } from "./compress-image";
 import type { FieldErrors } from "./validation";
 
-// Talks to this app's own API routes (src/app/api/applications).
+// Base URL of the gold-truck-grant-bot intake API. Inlined at build time,
+// so set it before `next build` (e.g. in Vercel's environment variables).
+const API_URL = (process.env.NEXT_PUBLIC_APPLICATIONS_API_URL ?? "http://localhost:4000").replace(/\/$/, "");
 
 export type ApplicationSession = { id: string; kycToken: string };
 
@@ -17,14 +19,14 @@ export class SubmitError extends Error {
 async function post<T>(path: string, body: FormData): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { method: "POST", body });
+    res = await fetch(`${API_URL}/api${path}`, { method: "POST", body });
   } catch {
     throw new SubmitError("We couldn't reach our servers. Check your connection and try again.");
   }
 
   const data = (await res.json().catch(() => ({}))) as { error?: string; errors?: FieldErrors };
   if (!res.ok) {
-    // The hosting platform may reject an oversized upload before our code sees it.
+    // A proxy in front of the API may reject an oversized upload before the API sees it.
     const fallback =
       res.status === 413
         ? "Your files are too large. Please upload a smaller CV or image."
@@ -56,12 +58,11 @@ export async function submitApplication(input: {
 
 export async function submitKyc(
   session: ApplicationSession,
-  input: { nin: string; bvn: string; ninDocument: File; consent: boolean },
+  input: { nin: string; ninDocument: File; consent: boolean },
 ) {
   const fd = new FormData();
   fd.append("token", session.kycToken);
   fd.append("nin", input.nin);
-  fd.append("bvn", input.bvn);
   fd.append("consent", String(input.consent));
   fd.append("ninDocument", await compressImage(input.ninDocument));
   return post<{ ok: true }>(`/applications/${encodeURIComponent(session.id)}/kyc`, fd);

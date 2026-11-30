@@ -63,8 +63,8 @@ export function Hero() {
           </h1>
 
           <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink/70">
-            Gold Truck has moved Nigeria&apos;s goods for over a decade. Now our foundation backs new startups and existing
-            ventures with equity-free grants from $2,000 to $400,000 — plus hands-on operators and a logistics network that keeps
+            Gold Truck has moved goods across borders for over a decade. Now our foundation backs new startups and existing
+            ventures worldwide with equity-free grants from $2,000 to $400,000 — plus hands-on operators and a logistics network that keeps
             moving long after the funds land.
           </p>
 

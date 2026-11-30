@@ -9,19 +9,19 @@ import { Eyebrow } from "./brand";
  */
 const GALLERY: { title: string; caption: string; alt: string; photo?: string; Scene: ComponentType }[] = [
   {
-    title: "On the Lagos–Ibadan expressway",
+    title: "On a cross-border corridor",
     caption: "Dawn run",
     alt: "A Gold Truck articulated lorry on the highway at sunrise",
     Scene: HighwayScene,
   },
   {
-    title: "Depot 07, Apapa",
+    title: "Depot 07",
     caption: "Loading bays",
-    alt: "Gold Truck trailers at the loading bays of the Apapa depot",
+    alt: "Gold Truck trailers at the loading bays of a Gold Truck depot",
     Scene: DepotScene,
   },
   {
-    title: "Kano overnight",
+    title: "Overnight between hubs",
     caption: "Night haul",
     alt: "A Gold Truck lorry driving at night with headlights on",
     Scene: NightScene,
@@ -58,7 +58,7 @@ export function Fleet() {
             We move goods for a living. Now we move <em>founders</em>.
           </h2>
           <p className="mt-6 max-w-md leading-relaxed text-ink/70">
-            Gold Truck started with one lorry and a Lagos–Kano route. Every grant is funded by profits from our haulage business —
+            Gold Truck started with one truck and a single long-haul route. Every grant is funded by profits from our haulage business —
             and every founder gets access to the thing we know best: getting things where they need to go.
           </p>
           <ul className="mt-8 flex flex-col gap-3 text-sm text-ink/80">
@@ -76,7 +76,7 @@ export function Fleet() {
           <dl className="mt-10 grid grid-cols-3 gap-6 border-t border-ink/15 pt-6">
             {[
               ["320+", "trucks in the fleet"],
-              ["36", "states covered"],
+              ["18", "countries covered"],
               ["14M km", "driven every year"],
             ].map(([v, l]) => (
               <div key={l}>

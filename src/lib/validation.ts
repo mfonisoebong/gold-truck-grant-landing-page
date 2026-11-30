@@ -1,9 +1,11 @@
-// Shared by the form (browser) and the intake API (src/server), so the rules only live here.
+// Browser-side checks for the application form. The bot's intake API
+// (gold-truck-grant-bot/src/lib/validation.ts and amount.ts) re-checks everything,
+// so keep the two in step.
 
 /** Largest image an applicant may pick. Images are shrunk in the browser before upload. */
 export const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
-/** Largest CV. Kept low so a whole submission fits Vercel's 4.5 MB request limit. */
-export const MAX_CV_BYTES = 2.5 * 1024 * 1024; // 2.5 MB
+/** Largest CV, matching the bot's 5 MB per-file limit. */
+export const MAX_CV_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const CV_TYPES = [
@@ -26,18 +28,24 @@ export type ApplicationInput = {
 
 export type KycInput = {
   nin: string;
-  bvn: string;
   ninDocument: File | null;
 };
 
 export const NAME_RE = /^[\p{L}][\p{L}' .-]{0,59}$/u;
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-// Nigerian mobile numbers: 0803…, +234803…, 234803…
-export const PHONE_RE = /^(?:\+?234|0)[789][01]\d{8}$/;
-export const ELEVEN_DIGITS_RE = /^\d{11}$/;
+// International numbers in E.164 form: "+", country code, then the number (8–15 digits in all).
+export const PHONE_RE = /^\+[1-9]\d{7,14}$/;
+// National ID formats differ by country: letters and digits, 4–20 characters once spaces and dashes are removed.
+export const NATIONAL_ID_RE = /^[A-Z0-9]{4,20}$/;
 
+/** "+44 (20) 7946-0958" -> "+442079460958"; a leading "00" international prefix becomes "+". */
 export function normalizePhone(value: string) {
-  return value.replace(/[\s()-]/g, "");
+  return value.replace(/[\s().-]/g, "").replace(/^00/, "+");
+}
+
+/** "ab 1234-567" -> "AB1234567" */
+export function normalizeNationalId(value: string) {
+  return value.replace(/[\s-]/g, "").toUpperCase();
 }
 
 // ---------------------------------------------------------------- grant amount (US dollars)
@@ -126,7 +134,7 @@ export function validateApplication(input: ApplicationInput): FieldErrors {
 
   const phone = normalizePhone(input.phone);
   if (!phone) errors.phone = "Phone number is required.";
-  else if (!PHONE_RE.test(phone)) errors.phone = "Enter a valid Nigerian mobile number.";
+  else if (!PHONE_RE.test(phone)) errors.phone = "Enter your number with its country code, e.g. +44 20 7946 0958.";
 
   const amountMessage = amountError(input.amount);
   if (amountMessage) errors.amount = amountMessage;
@@ -142,16 +150,12 @@ export function validateApplication(input: ApplicationInput): FieldErrors {
 
 export function validateKyc(input: KycInput): FieldErrors {
   const errors: FieldErrors = {};
-  const nin = input.nin.trim();
-  const bvn = input.bvn.trim();
+  const nin = normalizeNationalId(input.nin);
 
-  if (!nin) errors.nin = "NIN is required.";
-  else if (!ELEVEN_DIGITS_RE.test(nin)) errors.nin = "NIN must be exactly 11 digits.";
+  if (!nin) errors.nin = "National ID number is required.";
+  else if (!NATIONAL_ID_RE.test(nin)) errors.nin = "Enter the number exactly as shown on your ID: 4–20 letters and digits.";
 
-  if (!bvn) errors.bvn = "BVN is required.";
-  else if (!ELEVEN_DIGITS_RE.test(bvn)) errors.bvn = "BVN must be exactly 11 digits.";
-
-  const docError = checkFile(input.ninDocument, IMAGE_TYPES, "NIN document image", true);
+  const docError = checkFile(input.ninDocument, IMAGE_TYPES, "National ID document image", true);
   if (docError) errors.ninDocument = docError;
 
   return errors;

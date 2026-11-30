@@ -47,7 +47,7 @@ export function Impact() {
         </div>
         <Stat value="184" label="Startups funded" className="bg-ink text-paper" />
         <Stat value="71%" label="Raised a follow-on round within 18 months" className="bg-moss text-paper" />
-        <Stat value="12" label="States with a Gold Truck founder" className="border border-ink/15 bg-white/60" />
+        <Stat value="27" label="Countries with a Gold Truck founder" className="border border-ink/15 bg-white/60" />
         <Stat value="43%" label="Of grantees are women-led teams" className="border border-ink/15 bg-white/60" />
       </div>
     </section>
@@ -83,8 +83,8 @@ const TRACKS = [
     name: "Haul",
     amount: "$150K–$400K",
     stage: "Existing venture · scaling",
-    blurb: "For established ventures with revenue that need patient capital to expand into new states or markets without giving up equity.",
-    perks: ["Regulatory & licensing support", "Enterprise intros", "Demo Day in Lagos & Nairobi"],
+    blurb: "For established ventures with revenue that need patient capital to expand into new countries or markets without giving up equity.",
+    perks: ["Regulatory & licensing support", "Enterprise intros", "Global Demo Day"],
   },
 ];
 
@@ -137,7 +137,7 @@ export function Tracks() {
 
 const STOPS = [
   { n: "01", title: "Apply", time: "~10 minutes", body: "Share who you are, a selfie and (optionally) your CV. No pitch deck required at this stop." },
-  { n: "02", title: "Verify", time: "~2 minutes", body: "Quick KYC with your NIN, BVN and a photo of your NIN slip, so funds only reach real founders." },
+  { n: "02", title: "Verify", time: "~2 minutes", body: "Quick KYC with your national ID number and a photo of your ID card or slip, so funds only reach real founders." },
   { n: "03", title: "Pitch", time: "Within 14 days", body: "A 30-minute conversation with two operators and one past grantee. Real questions, no theatre." },
   { n: "04", title: "Funded", time: "Within 21 days", body: "Decision in your inbox. Grant disbursed in milestone tranches straight to your business account." },
 ];
@@ -199,15 +199,15 @@ const FOUNDERS = [
   {
     quote:
       "The money mattered, but the Tuesday calls with operators who had done it before mattered more. Zero equity meant we walked into our seed round with a clean cap table.",
-    name: "Ngozi Eze",
+    name: "Sofía Marín",
     company: "Ledgerly · Fintech",
     cohort: "Cohort 05",
     tone: "bg-clay",
   },
   {
     quote: "Applied on a Sunday night from my phone. Pitched two weeks later. Funded by month end. That speed is rare.",
-    name: "Ibrahim Musa",
-    company: "Coldchain NG · Logistics",
+    name: "Arjun Mehta",
+    company: "Coldchain Co · Logistics",
     cohort: "Cohort 06",
     tone: "bg-moss",
   },
@@ -256,15 +256,15 @@ const FAQS = [
   },
   {
     q: "Who is eligible?",
-    a: "Both new startups and existing ventures. Whether you're at the idea stage or already trading with customers and revenue, you can apply. At least one founder must be resident in Nigeria and 18+.",
+    a: "Both new startups and existing ventures. Whether you're at the idea stage or already trading with customers and revenue, you can apply. Founders from any country can apply; at least one founder must be 18 or older.",
   },
   {
     q: "How much can I receive?",
     a: "Grants range from $2,000 to $400,000. New startups typically start in the Spark track ($2K–$50K); established ventures with revenue can apply for up to $400,000 through Haul. The final amount is sized to your stage and plan.",
   },
   {
-    q: "Why do you need my NIN and BVN?",
-    a: "Grants are disbursed to verified individuals and businesses only. Your NIN and BVN are used solely to confirm your identity and protect against fraud — never sold, never shared for marketing.",
+    q: "Why do you need my national ID number?",
+    a: "Grants are disbursed to verified individuals and businesses only. Your national ID number is used solely to confirm your identity and protect against fraud — never sold, never shared for marketing.",
   },
   {
     q: "Do I need a pitch deck or CV?",

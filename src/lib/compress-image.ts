@@ -1,13 +1,13 @@
 /** Images at or under this size are sent as they are. */
 const SKIP_BELOW_BYTES = 900 * 1024;
-/** Target ceiling after compression; the server accepts up to 1.5 MB. */
+/** Target ceiling after compression; keeps uploads quick on mobile data. */
 const TARGET_BYTES = 1.3 * 1024 * 1024;
 const MAX_DIMENSION = 2000; // px on the longest side; keeps ID text legible
 const QUALITIES = [0.85, 0.75, 0.65, 0.5];
 
 /**
  * Shrinks a photo in the browser before upload (phone photos are often 3–8 MB),
- * so a whole submission fits the server's request limit. Returns the original
+ * so submissions upload quickly on slow connections. Returns the original
  * file if it's already small or the browser can't process it.
  */
 export async function compressImage(file: File): Promise<File> {
