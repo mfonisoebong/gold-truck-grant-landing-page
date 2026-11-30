@@ -3,8 +3,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   CV_TYPES,
+  formatUsd,
   hasErrors,
   IMAGE_TYPES,
+  MAX_GRANT_USD,
+  MIN_GRANT_USD,
+  parseUsd,
+  trackFor,
   validateApplication,
   validateKyc,
   type FieldErrors,
@@ -152,7 +157,7 @@ function StepItem({
 }
 
 function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => void }) {
-  const [values, setValues] = useState({ firstName: "", lastName: "", email: "", phone: "" });
+  const [values, setValues] = useState({ firstName: "", lastName: "", email: "", phone: "", amount: "" });
   const [selfie, setSelfie] = useState<File | null>(null);
   const [cv, setCv] = useState<File | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -163,6 +168,15 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
     setValues((v) => ({ ...v, [key]: e.target.value }));
     if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
   };
+
+  // Keep only digits and show them as "$50,000" while typing.
+  const setAmount = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9);
+    setValues((v) => ({ ...v, amount: digits ? formatUsd(Number(digits)) : "" }));
+    if (errors.amount) setErrors((er) => ({ ...er, amount: undefined }));
+  };
+  const amount = parseUsd(values.amount);
+  const track = amount !== null && amount >= MIN_GRANT_USD && amount <= MAX_GRANT_USD ? trackFor(amount) : null;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -188,6 +202,22 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
         <TextField label="Last name" name="lastName" autoComplete="family-name" placeholder="Okafor" value={values.lastName} onChange={set("lastName")} error={errors.lastName} />
         <TextField label="Email" name="email" type="email" autoComplete="email" placeholder="you@startup.com" value={values.email} onChange={set("email")} error={errors.email} />
         <TextField label="Phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0803 123 4567" value={values.phone} onChange={set("phone")} error={errors.phone} />
+        <TextField
+          label="Grant amount requested (USD)"
+          name="amount"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="$50,000"
+          value={values.amount}
+          onChange={setAmount}
+          error={errors.amount}
+          hint={
+            track
+              ? `${track} track`
+              : `In US dollars, from ${formatUsd(MIN_GRANT_USD)} to ${formatUsd(MAX_GRANT_USD)}`
+          }
+          className="font-mono"
+        />
       </div>
 
       <SelfieField
@@ -202,7 +232,7 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
       <FileField
         label="CV / Resume"
         optional
-        hint="PDF or Word · max 5 MB"
+        hint="PDF or Word · max 2.5 MB"
         accept={CV_TYPES.join(",")}
         file={cv}
         onChange={(f) => {
