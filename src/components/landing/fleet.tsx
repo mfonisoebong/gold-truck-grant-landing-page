@@ -51,7 +51,7 @@ export function Fleet() {
   const [highway, depot, night] = GALLERY;
   return (
     <section id="story" className="scroll-mt-28 mx-auto max-w-6xl px-5 py-28">
-      <div className="grid gap-14 lg:grid-cols-[1fr_1.35fr] lg:items-center">
+      <div className="grid grid-cols-1 gap-14 lg:grid-cols-[1fr_1.35fr] lg:items-center">
         <div>
           <Eyebrow className="text-ink/60">Born on the road</Eyebrow>
           <h2 className="mt-4 font-display text-5xl leading-[1] text-ink sm:text-6xl">
@@ -73,7 +73,7 @@ export function Fleet() {
               </li>
             ))}
           </ul>
-          <dl className="mt-10 grid grid-cols-3 gap-6 border-t border-ink/15 pt-6">
+          <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-ink/15 pt-6 sm:gap-6">
             {[
               ["320+", "trucks in the fleet"],
               ["18", "countries covered"],
@@ -81,7 +81,7 @@ export function Fleet() {
             ].map(([v, l]) => (
               <div key={l}>
                 <dt className="sr-only">{l}</dt>
-                <dd className="font-display text-3xl text-ink sm:text-4xl">{v}</dd>
+                <dd className="font-display text-[clamp(1.25rem,6vw,1.875rem)] whitespace-nowrap text-ink sm:text-4xl">{v}</dd>
                 <dd className="mt-1 text-xs text-ink/55">{l}</dd>
               </div>
             ))}

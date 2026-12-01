@@ -62,7 +62,10 @@ export function TextField({ label, hint, error, optional, className, ...props }:
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
-        className={`h-12 rounded-xl border bg-white/70 px-4 text-[15px] text-ink outline-none transition placeholder:text-ink/35 focus:bg-white focus:ring-4 ${
+        // text-base (16px) on phones: iOS Safari zooms the whole page in when you tap an input
+        // with smaller text, which pushes the form off-screen. min-w-0 + w-full keep it inside
+        // its column; the date-picker classes stop iOS giving date inputs their own wider width.
+        className={`h-12 w-full min-w-0 rounded-xl border bg-white/70 px-4 text-base text-ink outline-none transition placeholder:text-ink/35 focus:bg-white focus:ring-4 sm:text-[15px] [&::-webkit-date-and-time-value]:text-left [&[type=date]]:appearance-none ${
           error
             ? "border-clay focus:ring-clay/15"
             : "border-ink/15 hover:border-ink/30 focus:border-ink focus:ring-gold/40"
@@ -93,7 +96,8 @@ export function SelectField({ label, hint, error, placeholder, options, classNam
           value={value}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
-          className={`h-12 w-full appearance-none rounded-xl border bg-white/70 pr-11 pl-4 text-[15px] outline-none transition focus:bg-white focus:ring-4 ${
+          // text-base on phones: see TextField (stops iOS zooming in on tap).
+          className={`h-12 w-full min-w-0 appearance-none rounded-xl border bg-white/70 pr-11 pl-4 text-base outline-none transition focus:bg-white focus:ring-4 sm:text-[15px] ${
             value ? "text-ink" : "text-ink/35"
           } ${
             error

@@ -40,7 +40,7 @@ export function Hero() {
       <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" aria-hidden />
       <div className="absolute top-24 -left-40 size-[32rem] rounded-full bg-gold/30 blur-[120px]" aria-hidden />
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-16 px-5 lg:grid-cols-[1.25fr_1fr]">
+      <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-16 px-5 lg:grid-cols-[1.25fr_1fr]">
         <div className="animate-rise">
           <a
             href="#tracks"
@@ -78,7 +78,7 @@ export function Hero() {
             </a>
           </div>
 
-          <dl className="mt-14 grid max-w-lg grid-cols-3 gap-6 border-t border-ink/15 pt-6">
+          <dl className="mt-14 grid max-w-lg grid-cols-3 gap-4 border-t border-ink/15 pt-6 sm:gap-6">
             {[
               ["0%", "equity taken"],
               ["$2K–$400K", "grant range"],
@@ -86,7 +86,7 @@ export function Hero() {
             ].map(([value, label]) => (
               <div key={label}>
                 <dt className="sr-only">{label}</dt>
-                <dd className="font-display text-3xl text-ink sm:text-4xl">{value}</dd>
+                <dd className="font-display text-[clamp(1.25rem,6vw,1.875rem)] whitespace-nowrap text-ink sm:text-4xl">{value}</dd>
                 <dd className="mt-1 text-xs text-ink/55">{label}</dd>
               </div>
             ))}
@@ -126,7 +126,7 @@ function GrantTicket() {
             <span>No. 07—184</span>
           </div>
           <p className="mt-8 font-mono text-[11px] tracking-[0.2em] text-gold uppercase">Up to</p>
-          <p className="font-display text-7xl leading-none">$400,000</p>
+          <p className="font-display text-[clamp(3rem,20vw,4.5rem)] leading-none">$400,000</p>
           <p className="mt-2 font-mono text-xs tracking-[0.15em] text-paper/70 uppercase">Grants from $2,000</p>
           <p className="mt-3 text-sm text-paper/60">Non-dilutive. No interest. No strings — just milestones.</p>
         </div>

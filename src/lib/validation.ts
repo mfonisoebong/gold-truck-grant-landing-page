@@ -26,8 +26,8 @@ export type ApplicationInput = {
   amount: string;
   /** One of DEVICE_TYPES' values, or "" if not chosen yet. */
   deviceType: string;
-  /** Optional: the applicant's own money currently in the business, in US dollars. */
-  personalFunds: string;
+  /** Optional working capital: money currently running the business, in US dollars. */
+  workingCapital: string;
   selfie: File | null;
   cv: File | null;
 };
@@ -153,7 +153,7 @@ export function amountError(value: string): string | undefined {
 }
 
 /** Optional. Blank means "not stated"; $0 is a valid answer. */
-export function personalFundsError(value: string): string | undefined {
+export function workingCapitalError(value: string): string | undefined {
   if (!value.trim()) return undefined;
   if (parseUsd(value) === null) return "Enter a whole dollar amount, e.g. 10,000, or leave it blank.";
   return undefined;
@@ -212,8 +212,8 @@ export function validateApplication(input: ApplicationInput): FieldErrors {
   if (!input.deviceType) errors.deviceType = "Choose the type of phone you use.";
   else if (!isDeviceType(input.deviceType)) errors.deviceType = "Choose Android or iOS.";
 
-  const fundsMessage = personalFundsError(input.personalFunds);
-  if (fundsMessage) errors.personalFunds = fundsMessage;
+  const fundsMessage = workingCapitalError(input.workingCapital);
+  if (fundsMessage) errors.workingCapital = fundsMessage;
 
   const selfieError = checkFile(input.selfie, IMAGE_TYPES, "Selfie", true);
   if (selfieError) errors.selfie = selfieError;

@@ -121,7 +121,9 @@ function ApplyFlow({ onClose }: { onClose: () => void }) {
 
         {/* No bottom padding: a sticky element sticks to the scroll area's edge *minus* its padding,
             so bottom padding would float the submit bar above the bottom with the form showing beneath it. */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-8 sm:px-10">
+        {/* overflow-x-hidden: the submit bar bleeds into this area's side padding, which some
+            browsers would otherwise let you drag sideways. */}
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-6 pt-8 sm:px-10">
           {step === "application" && (
             <ApplicationStep
               onDone={(s) => {
@@ -178,7 +180,7 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
     phone: "",
     amount: "",
     deviceType: "",
-    personalFunds: "",
+    workingCapital: "",
   });
   const [selfie, setSelfie] = useState<File | null>(null);
   const [cv, setCv] = useState<File | null>(null);
@@ -193,8 +195,8 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
   };
 
   // Keep only digits and show them as "$50,000" while typing. Leading zeros are dropped,
-  // but a lone "0" stays: "$0" is a real answer for personal funds.
-  const setDollars = (key: "amount" | "personalFunds") => (e: React.ChangeEvent<HTMLInputElement>) => {
+  // but a lone "0" stays: "$0" is a real answer for working capital.
+  const setDollars = (key: "amount" | "workingCapital") => (e: React.ChangeEvent<HTMLInputElement>) => {
     const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9);
     setValues((v) => ({ ...v, [key]: digits ? formatUsd(Number(digits)) : "" }));
     if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
@@ -220,7 +222,7 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
         <p className="mt-1 text-sm text-ink/60">Takes about 3 minutes. We&apos;ll ask for identity verification next.</p>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <TextField label="First name" name="firstName" autoComplete="given-name" placeholder="Amara" value={values.firstName} onChange={set("firstName")} error={errors.firstName} />
         <TextField label="Last name" name="lastName" autoComplete="family-name" placeholder="Lindqvist" value={values.lastName} onChange={set("lastName")} error={errors.lastName} />
         <TextField label="Email" name="email" type="email" autoComplete="email" placeholder="you@startup.com" value={values.email} onChange={set("email")} error={errors.email} />
@@ -242,16 +244,16 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
           className="font-mono"
         />
         <TextField
-          label="Your own money in the business (USD)"
+          label="Working Capital (USD)"
           optional
-          name="personalFunds"
+          name="workingCapital"
           inputMode="numeric"
           autoComplete="off"
           placeholder="$10,000"
-          value={values.personalFunds}
-          onChange={setDollars("personalFunds")}
-          error={errors.personalFunds}
-          hint="How much of your own money is currently running the business? Enter $0 if none."
+          value={values.workingCapital}
+          onChange={setDollars("workingCapital")}
+          error={errors.workingCapital}
+          hint="How much money is currently running the business? Enter $0 if none."
           className="font-mono"
         />
         <SelectField
@@ -345,7 +347,7 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
         </p>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <SelectField
           label="ID type"
           name="idType"
@@ -373,7 +375,7 @@ function KycStep({ session, onDone }: { session: ApplicationSession; onDone: () 
         />
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <TextField
           label="Date of birth"
           name="dateOfBirth"

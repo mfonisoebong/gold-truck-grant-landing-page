@@ -36,7 +36,7 @@ export function Impact() {
         </p>
       </div>
 
-      <div className="mt-14 grid auto-rows-[minmax(11rem,auto)] gap-4 md:grid-cols-4">
+      <div className="mt-14 grid auto-rows-[minmax(11rem,auto)] grid-cols-1 gap-4 md:grid-cols-4">
         <div className="relative overflow-hidden rounded-3xl bg-gold p-8 md:col-span-2 md:row-span-2">
           <TruckIcon className="absolute -right-10 -bottom-10 size-72 text-ink/10" />
           <p className="font-mono text-xs tracking-[0.2em] text-ink/60 uppercase">Deployed to date</p>
@@ -101,7 +101,7 @@ export function Tracks() {
           plan you bring us.
         </p>
 
-        <div className="mt-14 grid gap-5 lg:grid-cols-3">
+        <div className="mt-14 grid grid-cols-1 gap-5 lg:grid-cols-3">
           {TRACKS.map((t) => (
             <article
               key={t.name}
@@ -117,7 +117,7 @@ export function Tracks() {
               <p className={`font-mono text-[11px] tracking-[0.2em] uppercase ${t.featured ? "pr-28 text-gold" : "text-ink/50"}`}>{t.stage}</p>
               <h3 className="mt-6 font-display text-5xl italic">{t.name}</h3>
               <p className="mt-2 text-sm opacity-60">Grant range</p>
-              <p className="font-display text-5xl leading-none whitespace-nowrap">{t.amount}</p>
+              <p className="font-display text-[clamp(2.25rem,14vw,3rem)] leading-none whitespace-nowrap">{t.amount}</p>
               <p className="mt-6 leading-relaxed opacity-75">{t.blurb}</p>
               <ul className="mt-8 flex flex-col gap-3 border-t border-current/15 pt-6 text-sm">
                 {t.perks.map((p) => (
@@ -160,7 +160,7 @@ export function Route() {
           {/* Road */}
           <div className="absolute top-6 right-0 left-0 hidden h-px border-t-2 border-dashed border-paper/25 lg:block" aria-hidden />
 
-          <ol className="grid gap-10 lg:grid-cols-4 lg:gap-6">
+          <ol className="grid grid-cols-1 gap-10 lg:grid-cols-4 lg:gap-6">
             {STOPS.map((s, i) => (
               <li key={s.n} className="relative flex gap-5 lg:block">
                 {i === STOPS.length - 1 ? (
@@ -221,7 +221,7 @@ export function Founders() {
         Founders who <em>caught</em> the truck.
       </h2>
 
-      <div className="mt-14 grid gap-5 md:grid-cols-3">
+      <div className="mt-14 grid grid-cols-1 gap-5 md:grid-cols-3">
         {FOUNDERS.map((f, i) => (
           <figure
             key={f.name}
@@ -279,7 +279,7 @@ const FAQS = [
 export function Faq() {
   return (
     <section id="faq" className="scroll-mt-28 border-t border-ink/10 py-28">
-      <div className="mx-auto grid max-w-6xl gap-12 px-5 lg:grid-cols-[1fr_1.5fr]">
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-5 lg:grid-cols-[1fr_1.5fr]">
         <div>
           <Eyebrow className="text-ink/60">Questions</Eyebrow>
           <h2 className="mt-4 font-display text-5xl leading-[1] text-ink sm:text-6xl">
