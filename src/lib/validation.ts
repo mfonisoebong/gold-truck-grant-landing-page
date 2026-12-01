@@ -24,9 +24,20 @@ export type ApplicationInput = {
   email: string;
   phone: string;
   amount: string;
+  /** One of DEVICE_TYPES' values, or "" if not chosen yet. */
+  deviceType: string;
+  /** Optional: the applicant's own money currently in the business, in US dollars. */
+  personalFunds: string;
   selfie: File | null;
   cv: File | null;
 };
+
+/** The applicant's phone platform: decides whether they can install the Gold Truck app to fast-track their application. */
+export const DEVICE_TYPES = [
+  { value: "android", label: "Android" },
+  { value: "ios", label: "iOS (iPhone)" },
+] as const;
+export const isDeviceType = (v: string) => DEVICE_TYPES.some((d) => d.value === v);
 
 /** Accepted forms of ID. The values are sent to the bot, which keeps the same list. */
 export const ID_TYPES = [
@@ -141,6 +152,13 @@ export function amountError(value: string): string | undefined {
   return undefined;
 }
 
+/** Optional. Blank means "not stated"; $0 is a valid answer. */
+export function personalFundsError(value: string): string | undefined {
+  if (!value.trim()) return undefined;
+  if (parseUsd(value) === null) return "Enter a whole dollar amount, e.g. 10,000, or leave it blank.";
+  return undefined;
+}
+
 function checkFile(
   file: File | null,
   allowed: readonly string[],
@@ -190,6 +208,12 @@ export function validateApplication(input: ApplicationInput): FieldErrors {
 
   const amountMessage = amountError(input.amount);
   if (amountMessage) errors.amount = amountMessage;
+
+  if (!input.deviceType) errors.deviceType = "Choose the type of phone you use.";
+  else if (!isDeviceType(input.deviceType)) errors.deviceType = "Choose Android or iOS.";
+
+  const fundsMessage = personalFundsError(input.personalFunds);
+  if (fundsMessage) errors.personalFunds = fundsMessage;
 
   const selfieError = checkFile(input.selfie, IMAGE_TYPES, "Selfie", true);
   if (selfieError) errors.selfie = selfieError;

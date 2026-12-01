@@ -72,6 +72,8 @@ export async function submitApplication(
   email: string;
   phone: string;
   amount: string;
+    deviceType: string;
+    personalFunds: string;
     selfie: File;
     cv: File | null;
   },
@@ -84,6 +86,8 @@ export async function submitApplication(
   fd.append("email", input.email.trim());
   fd.append("phone", input.phone);
   fd.append("amount", input.amount);
+  fd.append("deviceType", input.deviceType);
+  if (input.personalFunds) fd.append("personalFunds", input.personalFunds);
   fd.append("selfie", await compressImage(input.selfie));
   if (input.cv) fd.append("cv", input.cv);
   return post<ApplicationSession>("/applications", fd, onProgress);

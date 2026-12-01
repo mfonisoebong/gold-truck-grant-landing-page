@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   CV_TYPES,
+  DEVICE_TYPES,
   formatUsd,
   hasErrors,
   ID_DOCUMENT_TYPES,
@@ -170,7 +171,15 @@ function StepItem({
 }
 
 function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => void }) {
-  const [values, setValues] = useState({ firstName: "", lastName: "", email: "", phone: "", amount: "" });
+  const [values, setValues] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    amount: "",
+    deviceType: "",
+    personalFunds: "",
+  });
   const [selfie, setSelfie] = useState<File | null>(null);
   const [cv, setCv] = useState<File | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -178,16 +187,17 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
   // null when idle; otherwise how far the current submission has got.
   const [progress, setProgress] = useState<SubmitProgress | null>(null);
 
-  const set = (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const set = (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setValues((v) => ({ ...v, [key]: e.target.value }));
     if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
   };
 
-  // Keep only digits and show them as "$50,000" while typing.
-  const setAmount = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9);
-    setValues((v) => ({ ...v, amount: digits ? formatUsd(Number(digits)) : "" }));
-    if (errors.amount) setErrors((er) => ({ ...er, amount: undefined }));
+  // Keep only digits and show them as "$50,000" while typing. Leading zeros are dropped,
+  // but a lone "0" stays: "$0" is a real answer for personal funds.
+  const setDollars = (key: "amount" | "personalFunds") => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const digits = e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9);
+    setValues((v) => ({ ...v, [key]: digits ? formatUsd(Number(digits)) : "" }));
+    if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
   };
   const amount = parseUsd(values.amount);
   const track = amount !== null && amount >= MIN_GRANT_USD && amount <= MAX_GRANT_USD ? trackFor(amount) : null;
@@ -222,7 +232,7 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
           autoComplete="off"
           placeholder="$50,000"
           value={values.amount}
-          onChange={setAmount}
+          onChange={setDollars("amount")}
           error={errors.amount}
           hint={
             track
@@ -230,6 +240,29 @@ function ApplicationStep({ onDone }: { onDone: (session: ApplicationSession) => 
               : `In US dollars, from ${formatUsd(MIN_GRANT_USD)} to ${formatUsd(MAX_GRANT_USD)}`
           }
           className="font-mono"
+        />
+        <TextField
+          label="Your own money in the business (USD)"
+          optional
+          name="personalFunds"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="$10,000"
+          value={values.personalFunds}
+          onChange={setDollars("personalFunds")}
+          error={errors.personalFunds}
+          hint="How much of your own money is currently running the business? Enter $0 if none."
+          className="font-mono"
+        />
+        <SelectField
+          label="Type of device"
+          name="deviceType"
+          placeholder="Choose your phone"
+          options={DEVICE_TYPES}
+          value={values.deviceType}
+          onChange={set("deviceType")}
+          error={errors.deviceType}
+          hint="Tells us whether you can install the Gold Truck app to fast-track your application."
         />
       </div>
 
