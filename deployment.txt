@@ -1,0 +1,327 @@
+GOLD TRUCK GRANT: LANDING PAGE DEPLOYMENT
+==========================================
+
+This folder is the public website and the grant application form (Next.js).
+The form does not store anything itself. It sends every application to the
+bot's intake API (the separate gold-truck-grant-bot project), which saves it
+and notifies admins on Telegram.
+
+So the order is always:
+  1. Deploy the BOT first (see gold-truck-grant-bot/deployment.txt) and note its
+     public HTTPS address, e.g. https://api.your-domain.com
+  2. Deploy this landing page, pointing it at that address.
+  3. Add this site's address to the bot's ALLOWED_ORIGINS and restart the bot.
+
+Throughout this file, replace:
+  your-domain.com       -> the website's domain
+  api.your-domain.com   -> the bot's domain (or subdomain)
+
+
+-------------------------------------------------------------------------------
+0. THE ONE SETTING: NEXT_PUBLIC_APPLICATIONS_API_URL
+-------------------------------------------------------------------------------
+
+  NEXT_PUBLIC_APPLICATIONS_API_URL=https://api.your-domain.com
+
+  - It is the bot's public address. No trailing slash, and it must be https://,
+    because browsers block an https:// page from sending to http://.
+  - It is BAKED IN WHEN YOU BUILD. Changing it on the server afterwards does
+    nothing: set it, then build. If the bot's address ever changes, rebuild and
+    re-upload.
+  - Put it in a file called .env.production in this folder before building:
+
+        NEXT_PUBLIC_APPLICATIONS_API_URL=https://api.your-domain.com
+
+    (.env.local is for your own computer; .env.production is used by builds.
+    Both are ignored by git.)
+
+
+-------------------------------------------------------------------------------
+1. ON YOUR COMPUTER (needed for both options)
+-------------------------------------------------------------------------------
+
+  Requirements: Node.js 20.9 or newer, and pnpm (run once: corepack enable).
+
+    pnpm install
+
+  Check it builds before going further:
+
+    pnpm build
+
+
+===============================================================================
+OPTION A: SHARED HOSTING (cPanel, Plesk, DirectAdmin, any "upload files" host)
+===============================================================================
+
+The landing page has no server-side code, so it can be exported as plain
+HTML, CSS and JavaScript files. Any web host can serve these; it doesn't need
+Node.js.
+
+A1. Build the static site (on your computer)
+
+    pnpm build:static
+
+  This creates a folder called "out". Its CONTENTS are the whole website
+  (index.html, 404.html, _next/, images…).
+
+  Quick local check (optional):  npx serve out   then open the address it prints.
+
+A2. Point the domain and turn on HTTPS
+
+  - In the hosting panel, make sure your-domain.com is attached to the account
+    (usually it is the main domain, served from public_html).
+  - Turn on free HTTPS: cPanel -> "SSL/TLS Status" -> Run AutoSSL
+    (Plesk: "SSL/TLS Certificates" -> Let's Encrypt).
+
+A3. Upload
+
+  - Open the File Manager (or connect with FTP/SFTP, e.g. FileZilla).
+  - Go to public_html (or the domain's document root).
+  - Remove the host's placeholder files (index.html / default.htm), if any.
+  - Upload EVERYTHING INSIDE "out" (not the "out" folder itself), so that
+    public_html/index.html and public_html/_next/ exist.
+    Tip: zip the contents of "out", upload the zip, and use "Extract" in the
+    File Manager; it's much faster than uploading thousands of small files.
+
+A4. Recommended .htaccess (Apache hosts, which is most cPanel hosts)
+
+  Create public_html/.htaccess with:
+
+    # Always use HTTPS
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Friendly "page not found"
+    ErrorDocument 404 /404.html
+
+    # Cache the build's fingerprinted files for a year (they never change;
+    # new builds get new file names), but always re-check the HTML.
+    <IfModule mod_headers.c>
+      <FilesMatch "\.(js|css|woff2|png|jpg|jpeg|webp|svg|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+      </FilesMatch>
+      <FilesMatch "\.html$">
+        Header set Cache-Control "no-cache"
+      </FilesMatch>
+    </IfModule>
+
+A5. Connect the bot
+
+  In the BOT's settings, set:
+    ALLOWED_ORIGINS=https://your-domain.com,https://www.your-domain.com
+  and restart the bot. Then open the site, click "Apply for a grant", and send
+  a test application: admins should get it on Telegram.
+
+A6. Updating the site later
+
+  pnpm build:static, then upload the new contents of "out" over the old ones.
+  Deleting the old _next folder first keeps things tidy, but isn't required.
+
+  Hosts that offer "Setup Node.js App" could also run the site as a Node.js
+  server, but the static export above is simpler and faster.
+
+
+===============================================================================
+OPTION B: PRIVATE SERVER / VPS (Ubuntu 24.04 LTS; similar on Debian)
+===============================================================================
+
+Pick ONE of these:
+  B-static   nginx serves the exported files. Simplest, fastest, least memory.
+             Recommended.
+  B-node     Runs the Next.js server (next start) behind nginx. Choose this if you
+             later add features that need a server (e.g. next/image optimisation).
+
+The bot can run on the same VPS; its deployment.txt uses the same nginx setup.
+
+B1. DNS
+
+  At your domain registrar, create:
+    A   your-domain.com       -> your server's IP address
+    A   www.your-domain.com   -> your server's IP address
+  (Add matching AAAA records if your server has IPv6.)
+
+B2. Prepare the server (as a user with sudo)
+
+    sudo apt update && sudo apt upgrade -y
+    sudo apt install -y nginx certbot python3-certbot-nginx git
+    sudo ufw allow OpenSSH
+    sudo ufw allow "Nginx Full"
+    sudo ufw enable
+
+-------------------------------------------------------------------------------
+B-static: nginx serves the exported files
+-------------------------------------------------------------------------------
+
+  1. Build on your computer (Section 1, with .env.production set):
+
+       pnpm build:static
+
+  2. Copy the files to the server:
+
+       ssh you@SERVER "sudo mkdir -p /var/www/gold-truck-landing && sudo chown $USER /var/www/gold-truck-landing"
+       rsync -av --delete out/ you@SERVER:/var/www/gold-truck-landing/
+
+     (No rsync on Windows? Use WinSCP/FileZilla to upload the CONTENTS of
+     "out" into /var/www/gold-truck-landing.)
+
+  3. Create /etc/nginx/sites-available/gold-truck-landing:
+
+       server {
+           listen 80;
+           listen [::]:80;
+           server_name your-domain.com www.your-domain.com;
+
+           root /var/www/gold-truck-landing;
+           index index.html;
+
+           location / {
+               try_files $uri $uri/ $uri.html =404;
+           }
+
+           # Fingerprinted build files never change: cache them for a year.
+           location /_next/static/ {
+               add_header Cache-Control "public, max-age=31536000, immutable";
+           }
+
+           error_page 404 /404.html;
+       }
+
+     Enable it:
+
+       sudo ln -s /etc/nginx/sites-available/gold-truck-landing /etc/nginx/sites-enabled/
+       sudo rm -f /etc/nginx/sites-enabled/default
+       sudo nginx -t && sudo systemctl reload nginx
+
+  4. HTTPS (free, renews automatically):
+
+       sudo certbot --nginx -d your-domain.com -d www.your-domain.com
+
+  5. Updating: rebuild with pnpm build:static and rsync again. No restart needed.
+
+-------------------------------------------------------------------------------
+B-node: run the Next.js server
+-------------------------------------------------------------------------------
+
+  1. Install Node.js 22 and pnpm on the server:
+
+       curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+       sudo apt install -y nodejs
+       sudo corepack enable
+
+  2. Get the code and build it on the server:
+
+       sudo mkdir -p /srv && sudo chown $USER /srv && cd /srv
+       git clone <your-repo-url> gold-truck-grant-landing-page
+       cd gold-truck-grant-landing-page
+       echo "NEXT_PUBLIC_APPLICATIONS_API_URL=https://api.your-domain.com" > .env.production
+       pnpm install --frozen-lockfile
+       pnpm build
+
+     Building needs roughly 1.5 GB of RAM. On a 1 GB server, add swap first:
+       sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+       sudo mkswap /swapfile && sudo swapon /swapfile
+       echo "/swapfile none swap sw 0 0" | sudo tee -a /etc/fstab
+
+  3. Keep it running with systemd. Create
+     /etc/systemd/system/gold-truck-landing.service
+     (replace "you" with your Linux username):
+
+       [Unit]
+       Description=Gold Truck landing page (Next.js)
+       After=network.target
+
+       [Service]
+       User=you
+       WorkingDirectory=/srv/gold-truck-grant-landing-page
+       Environment=NODE_ENV=production
+       # Listen on port 3000, reachable only through nginx (not directly from the internet).
+       ExecStart=/usr/bin/pnpm start -p 3000 -H 127.0.0.1
+       Restart=always
+       RestartSec=5
+
+       [Install]
+       WantedBy=multi-user.target
+
+     Start it, and start it on every boot:
+
+       sudo systemctl daemon-reload
+       sudo systemctl enable --now gold-truck-landing
+       systemctl status gold-truck-landing          # should say "active (running)"
+
+     (If "which pnpm" shows a path other than /usr/bin/pnpm, use that path in
+     ExecStart.)
+
+  4. nginx in front. Create /etc/nginx/sites-available/gold-truck-landing:
+
+       server {
+           listen 80;
+           listen [::]:80;
+           server_name your-domain.com www.your-domain.com;
+
+           location / {
+               proxy_pass http://127.0.0.1:3000;
+               proxy_http_version 1.1;
+               proxy_set_header Host $host;
+               proxy_set_header X-Real-IP $remote_addr;
+               proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+               proxy_set_header X-Forwarded-Proto $scheme;
+               proxy_set_header Upgrade $http_upgrade;
+               proxy_set_header Connection "upgrade";
+               # Next.js streams pages; don't hold them back.
+               proxy_buffering off;
+           }
+       }
+
+       sudo ln -s /etc/nginx/sites-available/gold-truck-landing /etc/nginx/sites-enabled/
+       sudo rm -f /etc/nginx/sites-enabled/default
+       sudo nginx -t && sudo systemctl reload nginx
+       sudo certbot --nginx -d your-domain.com -d www.your-domain.com
+
+  5. Updating:
+
+       cd /srv/gold-truck-grant-landing-page
+       git pull
+       pnpm install --frozen-lockfile
+       pnpm build
+       sudo systemctl restart gold-truck-landing
+
+     Logs:  journalctl -u gold-truck-landing -f
+
+
+-------------------------------------------------------------------------------
+2. AFTER EITHER OPTION: CHECKLIST
+-------------------------------------------------------------------------------
+
+  [ ] https://your-domain.com loads, with a padlock in the address bar.
+  [ ] http:// redirects to https://.
+  [ ] The bot's ALLOWED_ORIGINS includes https://your-domain.com (and the www.
+      version if you use it), and the bot was restarted after the change.
+  [ ] A test application goes through both steps and reaches Telegram.
+      Delete it from the bot afterwards (🗑 Delete).
+  [ ] Phone check: the page and the form don't scroll sideways.
+
+
+-------------------------------------------------------------------------------
+3. TROUBLESHOOTING
+-------------------------------------------------------------------------------
+
+  Form says "We couldn't reach our servers…"
+    - Open the browser console (F12 -> Console). A CORS error means the site's
+      address isn't in the bot's ALLOWED_ORIGINS. Add it exactly, including
+      https:// and without a trailing slash, then restart the bot.
+    - "Mixed content": NEXT_PUBLIC_APPLICATIONS_API_URL starts with http://.
+      Use https:// and rebuild.
+    - Check that https://api.your-domain.com/health shows {"ok":true}.
+
+  The form still sends to the old/local address
+    - The address is baked in at build time: update .env.production, rebuild,
+      re-upload. Also clear the browser cache or try a private window.
+
+  "Your files are too large" on the bot behind nginx
+    - Raise client_max_body_size on the BOT's nginx site (see the bot's
+      deployment.txt). This site's nginx doesn't need it.
+
+  Blank page or 404 for /_next/… files on shared hosting
+    - The contents of "out" must sit directly in public_html, not inside
+      public_html/out. Upload the _next folder too.

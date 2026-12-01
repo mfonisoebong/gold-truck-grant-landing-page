@@ -20,6 +20,16 @@ To submit the form locally, run the bot too (`pnpm dev` in `gold-truck-grant-bot
 | --- | --- |
 | `NEXT_PUBLIC_APPLICATIONS_API_URL` | Base URL of the bot's intake API, e.g. `http://localhost:4000` or `https://api.goldtruck.org`. It's baked in at build time, so set it before building. |
 
+## Deploying
+
+Step-by-step instructions for **shared hosting** and a **VPS** are in [`deployment.txt`](deployment.txt).
+
+The site can also be exported as plain HTML/CSS/JS files that any web host can serve, with no Node.js needed:
+
+```bash
+pnpm build:static        # writes the site to ./out
+```
+
 ## Deploying to Vercel
 
 1. Deploy the bot first (see its README). It needs a public HTTPS URL.
